@@ -21,6 +21,8 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/dialog"
+
+	"github.com/liquidgecka/homehub/ui"
 )
 
 var (
@@ -47,8 +49,10 @@ func Remove(d dialog.Dialog) {
 	}
 }
 
-// CloseAll hides all tracked dialogs.
+// CloseAll hides all tracked dialogs and any active touch keyboard.
 func CloseAll() {
+	ui.CloseTouchKeyboard()
+
 	mutex.Lock()
 	dialogsToClose := make([]dialog.Dialog, len(openDialogs))
 	copy(dialogsToClose, openDialogs)

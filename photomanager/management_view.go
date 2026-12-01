@@ -231,6 +231,7 @@ func CreateManagementView(win fyne.Window) fyne.CanvasObject {
 	var list *widget.List
 
 	searchEntry := ui.NewKeyboardEntry(win)
+	searchEntry.SetKeyboardTitle("Search Photos")
 	searchEntry.SetPlaceHolder(
 		"Search: name, is:fav, is:hidden, date:YYYY-MM-DD, date-after:...",
 	)

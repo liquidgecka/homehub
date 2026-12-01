@@ -250,10 +250,9 @@ func (v *RemindersView) buildReminderCard(
 func (v *RemindersView) showAddReminderDialog() {
 	titleEntry := ui.NewKeyboardEntry(v.win)
 	titleEntry.SetPlaceHolder("e.g. Feed the dogs")
+	titleEntry.SetKeyboardTitle("Reminder Title")
 
-	timeEntry := ui.NewKeyboardEntry(v.win)
-	timeEntry.SetPlaceHolder("HH:MM (e.g. 08:00 or 18:30)")
-	timeEntry.SetText("08:00")
+	timePicker := ui.NewTimePicker("08:00")
 
 	daysSelect := widget.NewSelect([]string{
 		"Everyday",
@@ -275,23 +274,28 @@ func (v *RemindersView) showAddReminderDialog() {
 	form := &widget.Form{
 		Items: []*widget.FormItem{
 			widget.NewFormItem("Title", titleEntry),
-			widget.NewFormItem("Time (HH:MM)", timeEntry),
+			widget.NewFormItem("Time", timePicker),
 			widget.NewFormItem("Days", daysSelect),
 			widget.NewFormItem("Active", enabledCheck),
 		},
 	}
 
+	spacer := canvas.NewRectangle(color.Transparent)
+	spacer.SetMinSize(fyne.NewSize(460, 0))
+	dialogContent := container.NewMax(
+		spacer, container.NewVBox(form, errorLabel),
+	)
+
 	d := dialogs.NewCustomConfirm(
 		"Add Reminder",
 		"Add",
 		"Cancel",
-		container.NewVBox(form, errorLabel),
+		dialogContent,
 		func(confirm bool) {
 			if !confirm {
 				return
 			}
 			title := strings.TrimSpace(titleEntry.Text)
-			timeStr := strings.TrimSpace(timeEntry.Text)
 			days := daysSelect.Selected
 			if days == "" {
 				days = "Everyday"
@@ -302,14 +306,7 @@ func (v *RemindersView) showAddReminderDialog() {
 				errorLabel.Show()
 				return
 			}
-			var h, m int
-			if _, err := fmt.Sscanf(timeStr, "%d:%d", &h, &m); err != nil ||
-				h < 0 || h > 23 || m < 0 || m > 59 {
-				errorLabel.Text = "Invalid time format (must be HH:MM)"
-				errorLabel.Show()
-				return
-			}
-			formattedTime := fmt.Sprintf("%02d:%02d", h, m)
+			formattedTime := timePicker.Time24()
 
 			newRem := database.Reminder{
 				Title:        title,
@@ -333,9 +330,9 @@ func (v *RemindersView) showAddReminderDialog() {
 func (v *RemindersView) showEditReminderDialog(r database.Reminder) {
 	titleEntry := ui.NewKeyboardEntry(v.win)
 	titleEntry.SetText(r.Title)
+	titleEntry.SetKeyboardTitle("Reminder Title")
 
-	timeEntry := ui.NewKeyboardEntry(v.win)
-	timeEntry.SetText(r.Time)
+	timePicker := ui.NewTimePicker(r.Time)
 
 	daysSelect := widget.NewSelect([]string{
 		"Everyday",
@@ -357,23 +354,28 @@ func (v *RemindersView) showEditReminderDialog(r database.Reminder) {
 	form := &widget.Form{
 		Items: []*widget.FormItem{
 			widget.NewFormItem("Title", titleEntry),
-			widget.NewFormItem("Time (HH:MM)", timeEntry),
+			widget.NewFormItem("Time", timePicker),
 			widget.NewFormItem("Days", daysSelect),
 			widget.NewFormItem("Active", enabledCheck),
 		},
 	}
 
+	spacer := canvas.NewRectangle(color.Transparent)
+	spacer.SetMinSize(fyne.NewSize(460, 0))
+	dialogContent := container.NewMax(
+		spacer, container.NewVBox(form, errorLabel),
+	)
+
 	d := dialogs.NewCustomConfirm(
 		"Edit Reminder",
 		"Save",
 		"Cancel",
-		container.NewVBox(form, errorLabel),
+		dialogContent,
 		func(confirm bool) {
 			if !confirm {
 				return
 			}
 			title := strings.TrimSpace(titleEntry.Text)
-			timeStr := strings.TrimSpace(timeEntry.Text)
 			days := daysSelect.Selected
 
 			if title == "" {
@@ -381,16 +383,9 @@ func (v *RemindersView) showEditReminderDialog(r database.Reminder) {
 				errorLabel.Show()
 				return
 			}
-			var h, m int
-			if _, err := fmt.Sscanf(timeStr, "%d:%d", &h, &m); err != nil ||
-				h < 0 || h > 23 || m < 0 || m > 59 {
-				errorLabel.Text = "Invalid time format (must be HH:MM)"
-				errorLabel.Show()
-				return
-			}
 
 			r.Title = title
-			r.Time = fmt.Sprintf("%02d:%02d", h, m)
+			r.Time = timePicker.Time24()
 			r.Days = days
 			r.Enabled = enabledCheck.Checked
 

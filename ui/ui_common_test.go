@@ -18,23 +18,37 @@ import (
 	"image/color"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/test"
+
 	"github.com/liquidgecka/homehub/activity"
 	"github.com/liquidgecka/homehub/config"
 )
 
 func TestRunOnscreenKeyboardCommand(t *testing.T) {
-	// Exercise show and debounced hide logic
+	app := test.NewApp()
+	defer app.Quit()
+	win := app.NewWindow("Test")
+	defer win.Close()
+	defer CloseTouchKeyboard()
+
+	entry := NewKeyboardEntry(win)
+	ShowTouchKeyboard(win, entry)
+	if !IsTouchKeyboardOpen() {
+		t.Fatal("Expected touch keyboard to be open")
+	}
+
 	RunOnscreenKeyboardCommand(true)
+	if !IsTouchKeyboardOpen() {
+		t.Fatal("Expected RunOnscreenKeyboardCommand(true) to keep keyboard open")
+	}
+
 	RunOnscreenKeyboardCommand(false)
-	// Cancel pending hide by requesting show again
-	RunOnscreenKeyboardCommand(true)
-	// Allow any background timers to settle
-	time.Sleep(200 * time.Millisecond)
+	if IsTouchKeyboardOpen() {
+		t.Fatal("Expected RunOnscreenKeyboardCommand(false) to close keyboard")
+	}
 }
 
 func TestKeyboardEntry(t *testing.T) {
@@ -42,6 +56,7 @@ func TestKeyboardEntry(t *testing.T) {
 	defer app.Quit()
 	win := app.NewWindow("Test")
 	defer win.Close()
+	defer CloseTouchKeyboard()
 
 	var timerReset bool
 	activity.ResetTimer = func() {
@@ -53,16 +68,26 @@ func TestKeyboardEntry(t *testing.T) {
 	if entry == nil {
 		t.Fatal("NewKeyboardEntry returned nil")
 	}
+	if entry.Wrapping != fyne.TextWrap(fyne.TextTruncateClip) {
+		t.Errorf("Expected TextTruncateClip wrapping, got %v", entry.Wrapping)
+	}
 
 	entry.Tapped(&fyne.PointEvent{})
 	if !timerReset {
 		t.Error("Expected activity.ResetTimer to be called on Tapped")
 	}
+	if !IsTouchKeyboardOpen() {
+		t.Error("Expected touch keyboard to open on Tapped")
+	}
+	CloseTouchKeyboard()
 
 	timerReset = false
 	entry.FocusGained()
 	if !timerReset {
 		t.Error("Expected activity.ResetTimer to be called on FocusGained")
+	}
+	if IsTouchKeyboardOpen() {
+		t.Error("Expected FocusGained not to open touch keyboard")
 	}
 
 	entry.FocusLost()

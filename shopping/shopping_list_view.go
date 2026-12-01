@@ -18,7 +18,6 @@ import (
 	"fmt"
 	"image/color"
 	"log"
-	"strconv"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -349,14 +348,14 @@ func (v *ShoppingView) showEditShoppingItemDialog(
 ) {
 	itemNameEntry := ui.NewKeyboardEntry(v.win)
 	itemNameEntry.SetText(item.Name)
+	itemNameEntry.SetKeyboardTitle("Item Name")
 
-	quantityCounter := ui.NewKeyboardEntry(v.win)
-	quantityCounter.SetText(strconv.Itoa(item.Quantity))
+	qtyStepper := ui.NewQuantityStepper(v.win, item.Quantity, 1)
 
 	form := &widget.Form{
 		Items: []*widget.FormItem{
 			widget.NewFormItem("Item", itemNameEntry),
-			widget.NewFormItem("Quantity", quantityCounter),
+			widget.NewFormItem("Quantity", qtyStepper),
 		},
 	}
 
@@ -380,17 +379,23 @@ func (v *ShoppingView) showEditShoppingItemDialog(
 		)
 	})
 
+	spacer := canvas.NewRectangle(color.Transparent)
+	spacer.SetMinSize(fyne.NewSize(420, 0))
+	dialogContent := container.NewMax(
+		spacer, container.NewVBox(form, deleteButton),
+	)
+
 	editDialog = dialogs.NewCustomConfirm(
 		"Edit Shopping Item",
 		"Update",
 		"Cancel",
-		container.NewVBox(form, deleteButton),
+		dialogContent,
 		func(b bool) {
 			if !b {
 				return
 			}
 			name := itemNameEntry.Text
-			qty, err := strconv.Atoi(quantityCounter.Text)
+			qty, err := qtyStepper.Value()
 			if err != nil {
 				log.Printf("Invalid quantity: %v", err)
 				return
@@ -415,15 +420,14 @@ func (v *ShoppingView) showEditShoppingItemDialog(
 func (v *ShoppingView) showAddItemDialog() {
 	itemNameEntry := ui.NewKeyboardEntry(v.win)
 	itemNameEntry.SetPlaceHolder("Item Name")
+	itemNameEntry.SetKeyboardTitle("Item Name")
 
-	quantityCounter := ui.NewKeyboardEntry(v.win) // Use Entry for counter
-	quantityCounter.SetPlaceHolder("Quantity")
-	quantityCounter.SetText("1") // Default quantity
+	qtyStepper := ui.NewQuantityStepper(v.win, 1, 1)
 
 	var storeSelect *widget.Select
 	formItems := []*widget.FormItem{
 		widget.NewFormItem("Item", itemNameEntry),
-		widget.NewFormItem("Quantity", quantityCounter),
+		widget.NewFormItem("Quantity", qtyStepper),
 	}
 	if selectedStoreID == -1 {
 		storeNames := []string{}
@@ -444,12 +448,18 @@ func (v *ShoppingView) showAddItemDialog() {
 		Items: formItems,
 	}
 
+	spacer := canvas.NewRectangle(color.Transparent)
+	spacer.SetMinSize(fyne.NewSize(420, 0))
+	dialogContent := container.NewMax(
+		spacer, container.NewVBox(form, errorText),
+	)
+
 	var d dialog.Dialog
 	d = dialogs.NewCustomConfirm(
 		"Add New Shopping Item",
 		"Add",
 		"Cancel",
-		container.NewVBox(form, errorText),
+		dialogContent,
 		func(b bool) {
 			if !b {
 				return
@@ -459,7 +469,7 @@ func (v *ShoppingView) showAddItemDialog() {
 			errorText.Text = ""
 
 			name := itemNameEntry.Text
-			qty, err := strconv.Atoi(quantityCounter.Text)
+			qty, err := qtyStepper.Value()
 			if err != nil {
 				errorText.Text = fmt.Sprintf("Invalid quantity: %v", err)
 				errorText.Show()

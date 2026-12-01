@@ -22,6 +22,8 @@ import (
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+
+	"github.com/liquidgecka/homehub/ui"
 )
 
 // mockDialog is a mock implementation of dialog.Dialog for testing.
@@ -194,6 +196,19 @@ func TestShowFunctions(t *testing.T) {
 				"Expected openDialogs empty after CloseAll, got %d",
 				len(openDialogs),
 			)
+		}
+	})
+
+	t.Run("CloseAllClosesTouchKeyboard", func(t *testing.T) {
+		defer ui.CloseTouchKeyboard()
+		entry := ui.NewKeyboardEntry(win)
+		ui.ShowTouchKeyboard(win, entry)
+		if !ui.IsTouchKeyboardOpen() {
+			t.Fatal("Expected touch keyboard to be open before CloseAll")
+		}
+		CloseAll()
+		if ui.IsTouchKeyboardOpen() {
+			t.Error("Expected CloseAll to dismiss open touch keyboard")
 		}
 	})
 }

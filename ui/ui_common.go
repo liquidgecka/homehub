@@ -18,11 +18,7 @@ import (
 	"image/color"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
-	"sync"
-	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -32,132 +28,68 @@ import (
 	"github.com/liquidgecka/homehub/config"
 )
 
-var (
-	keyboardTimer *time.Timer
-	keyboardMu    sync.Mutex
-)
-
-// RunOnscreenKeyboardCommand executes configured onscreen keyboard command.
-// If show is true, it attempts to launch the command or default Onboard show.
-// If show is false, it attempts to hide Onboard using its D-Bus interface.
+// RunOnscreenKeyboardCommand is kept for backward compatibility. When show is
+// false, it closes any open built-in touch keyboard.
 func RunOnscreenKeyboardCommand(show bool) {
-	keyboardMu.Lock()
-	defer keyboardMu.Unlock()
-
-	if show {
-		if keyboardTimer != nil {
-			keyboardTimer.Stop()
-			keyboardTimer = nil
-		}
-		execKeyboardCommand(true)
-	} else {
-		if keyboardTimer != nil {
-			keyboardTimer.Stop()
-		}
-		keyboardTimer = time.AfterFunc(150*time.Millisecond, func() {
-			keyboardMu.Lock()
-			defer keyboardMu.Unlock()
-			keyboardTimer = nil
-			execKeyboardCommand(false)
-		})
+	if !show {
+		CloseTouchKeyboard()
 	}
 }
 
-func execKeyboardCommand(show bool) {
-	cfg := config.GetConfig()
-	configuredCommand := cfg.App.OnscreenKeyboardCommand
-
-	if show {
-		if configuredCommand != "" {
-			parts := strings.Fields(configuredCommand)
-			if len(parts) == 0 {
-				log.Println("WARNING: OnscreenKeyboardCommand is set but empty.")
-				return
-			}
-			cmd := exec.Command(parts[0], parts[1:]...)
-			if err := cmd.Start(); err != nil {
-				log.Printf(
-					"ERROR: Failed to run keyboard command '%s': %v",
-					configuredCommand, err,
-				)
-			} else {
-				log.Printf(
-					"Executed configured onscreen keyboard command: %s",
-					configuredCommand,
-				)
-				go func() {
-					_ = cmd.Wait()
-				}()
-			}
-		} else {
-			// Fallback to default Onboard D-Bus show command
-			cmd := exec.Command(
-				"dbus-send",
-				"--type=method_call",
-				"--dest=org.onboard.Onboard",
-				"/org/onboard/Onboard/Keyboard",
-				"org.onboard.Onboard.Keyboard.Show",
-			)
-			if err := cmd.Run(); err != nil {
-				log.Printf("ERROR: Failed to show Onboard keyboard: %v", err)
-			} else {
-				log.Println("Onboard keyboard shown (default).")
-			}
-		}
-	} else {
-		// Always attempt to hide Onboard using its D-Bus interface
-		cmd := exec.Command(
-			"dbus-send",
-			"--type=method_call",
-			"--dest=org.onboard.Onboard",
-			"/org/onboard/Onboard/Keyboard",
-			"org.onboard.Onboard.Keyboard.Hide",
-		)
-		if err := cmd.Run(); err != nil {
-			log.Printf("ERROR: Failed to hide Onboard keyboard: %v", err)
-		} else {
-			log.Println("Onboard keyboard hidden (default).")
-		}
-	}
-}
-
-// KeyboardEntry is a custom Entry widget that shows/hides keyboard on focus.
+// KeyboardEntry is a custom Entry widget that opens the built-in touch
+// keyboard sheet when tapped.
 type KeyboardEntry struct {
 	widget.Entry
-	win fyne.Window
+	win           fyne.Window
+	keyboardMode  KeyboardMode
+	keyboardTitle string
 }
 
-// NewKeyboardEntry creates a new keyboardEntry widget.
+// NewKeyboardEntry creates a new KeyboardEntry widget.
 func NewKeyboardEntry(win fyne.Window) *KeyboardEntry {
 	e := &KeyboardEntry{
+		Entry: widget.Entry{
+			Wrapping: fyne.TextWrap(fyne.TextTruncateClip),
+		},
 		win: win,
 	}
 	e.ExtendBaseWidget(e)
 	return e
 }
 
-// Tapped is called when the keyboardEntry is tapped.
+// SetKeyboardMode sets the initial layout mode for the built-in touch
+// keyboard when this entry is tapped.
+func (e *KeyboardEntry) SetKeyboardMode(mode KeyboardMode) {
+	e.keyboardMode = mode
+}
+
+// SetKeyboardTitle sets the header title displayed in the touch keyboard sheet.
+func (e *KeyboardEntry) SetKeyboardTitle(title string) {
+	e.keyboardTitle = title
+}
+
+// Tapped is called when the KeyboardEntry is tapped.
 func (e *KeyboardEntry) Tapped(ev *fyne.PointEvent) {
 	if activity.ResetTimer != nil {
 		activity.ResetTimer()
 	}
-	RunOnscreenKeyboardCommand(true)
 	e.Entry.Tapped(ev)
+	if !e.Disabled() && e.win != nil && e.win.Canvas() != nil {
+		ShowTouchKeyboard(e.win, e)
+	}
 }
 
-// FocusGained is called when the keyboardEntry gains focus.
+// FocusGained is called when the KeyboardEntry gains focus.
 func (e *KeyboardEntry) FocusGained() {
 	if activity.ResetTimer != nil {
 		activity.ResetTimer()
 	}
-	RunOnscreenKeyboardCommand(true) // Show keyboard
-	e.Entry.FocusGained()            // Call the embedded Entry's FocusGained
+	e.Entry.FocusGained()
 }
 
-// FocusLost is called when the keyboardEntry loses focus.
+// FocusLost is called when the KeyboardEntry loses focus.
 func (e *KeyboardEntry) FocusLost() {
-	RunOnscreenKeyboardCommand(false) // Hide keyboard
-	e.Entry.FocusLost()               // Call the embedded Entry's FocusLost
+	e.Entry.FocusLost()
 }
 
 // TypedRune is called when a rune is typed into the entry.

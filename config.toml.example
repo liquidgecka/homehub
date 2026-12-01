@@ -25,12 +25,9 @@ hide_mouse_cursor_on_x11_startup = false
 # stored. This defaults to /usr/share/homehub/web_templates
 web_templates_directory = "/usr/share/homehub/web_templates"
 
-# onscreen_keyboard_command: An optional command to execute when a text input
-# field gains focus. This can be used to launch an onscreen keyboard.
-# Example: onscreen_keyboard_command = "onboard"
-# Example: onscreen_keyboard_command = "florence"
-# If left empty, the application will attempt to use default D-Bus commands
-# to interact with Onboard.
+# onscreen_keyboard_command: Deprecated/ignored. HomeHub now uses a built-in
+# touchscreen keyboard overlay when text fields are tapped. Retained only for
+# backward compatibility with existing configuration files.
 # onscreen_keyboard_command = ""
 
 # web_server_port: The TCP port for the embedded companion web server.

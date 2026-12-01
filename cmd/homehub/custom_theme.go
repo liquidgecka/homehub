@@ -46,7 +46,7 @@ func (t *myTheme) Color(
 		return color.Black // Ensure consistent dark background
 	}
 
-	return t.Theme.Color(name, variant)
+	return t.Theme.Color(name, theme.VariantDark)
 }
 
 func (t *myTheme) Font(style fyne.TextStyle) fyne.Resource {

@@ -105,9 +105,12 @@ func showAddLedgerDialog(
 ) {
 	nameEntry := ui.NewKeyboardEntry(parent)
 	nameEntry.SetPlaceHolder("Ledger Name")
+	nameEntry.SetKeyboardTitle("Ledger Name")
 
 	balanceEntry := ui.NewKeyboardEntry(parent)
 	balanceEntry.SetPlaceHolder("Initial Balance")
+	balanceEntry.SetKeyboardTitle("Initial Balance")
+	balanceEntry.SetKeyboardMode(ui.KeyboardModeNumeric)
 
 	form := &widget.Form{
 		Items: []*widget.FormItem{
@@ -321,9 +324,12 @@ func showAddLedgerRecordDialog(
 ) {
 	descriptionEntry := ui.NewKeyboardEntry(parent)
 	descriptionEntry.SetPlaceHolder("Description")
+	descriptionEntry.SetKeyboardTitle("Description")
 
 	amountEntry := ui.NewKeyboardEntry(parent)
 	amountEntry.SetPlaceHolder("Amount")
+	amountEntry.SetKeyboardTitle("Amount")
+	amountEntry.SetKeyboardMode(ui.KeyboardModeNumeric)
 	typeRadio := widget.NewRadioGroup([]string{"Credit", "Debit"}, nil)
 	typeRadio.SetSelected("Debit")
 
@@ -408,9 +414,12 @@ func showEditLedgerRecordDialog(
 ) {
 	descriptionEntry := ui.NewKeyboardEntry(parent)
 	descriptionEntry.SetText(record.Description)
+	descriptionEntry.SetKeyboardTitle("Description")
 
 	amountEntry := ui.NewKeyboardEntry(parent)
 	amountEntry.SetText(fmt.Sprintf("%.2f", record.Amount))
+	amountEntry.SetKeyboardTitle("Amount")
+	amountEntry.SetKeyboardMode(ui.KeyboardModeNumeric)
 	typeRadio := widget.NewRadioGroup([]string{"Credit", "Debit"}, nil)
 	typeRadio.SetSelected(strings.Title(string(record.Type)))
 
@@ -444,11 +453,17 @@ func showEditLedgerRecordDialog(
 		)
 		d.Show()
 	})
+	spacer := canvas.NewRectangle(color.Transparent)
+	spacer.SetMinSize(fyne.NewSize(420, 0))
+	dialogContent := container.NewMax(
+		spacer, container.NewVBox(form, deleteButton),
+	)
+
 	editDialog = dialogs.NewCustomConfirm(
 		"Edit Ledger Record",
 		"Update",
 		"Cancel",
-		container.NewVBox(form, deleteButton),
+		dialogContent,
 		func(b bool) {
 			if !b {
 				return
@@ -485,6 +500,7 @@ func showLedgerSettingsDialog(
 ) {
 	nameEntry := ui.NewKeyboardEntry(parent)
 	nameEntry.SetText(account.Name)
+	nameEntry.SetKeyboardTitle("Ledger Name")
 
 	form := &widget.Form{
 		Items: []*widget.FormItem{
@@ -527,11 +543,17 @@ func showLedgerSettingsDialog(
 		d.Show()
 	})
 
+	spacer := canvas.NewRectangle(color.Transparent)
+	spacer.SetMinSize(fyne.NewSize(420, 0))
+	dialogContent := container.NewMax(
+		spacer, container.NewVBox(form, deleteButton),
+	)
+
 	settingsDialog = dialogs.NewCustomConfirm(
 		"Ledger Settings",
 		"Save",
 		"Cancel",
-		container.NewVBox(form, deleteButton),
+		dialogContent,
 		func(b bool) {
 			if !b {
 				return
