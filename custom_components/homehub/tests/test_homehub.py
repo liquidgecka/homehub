@@ -450,6 +450,7 @@ class HomeHubIntegrationTests(unittest.TestCase):
                         {
                             "id": 7,
                             "title": "Take vitamins",
+                            "subtitle": "2 gummies with water",
                             "time": "08:00",
                             "enabled": True,
                             "acknowledged": False,
@@ -475,6 +476,10 @@ class HomeHubIntegrationTests(unittest.TestCase):
         self.assertEqual(
             rem_sensor.extra_state_attributes["pending"][0]["title"],
             "Take vitamins",
+        )
+        self.assertEqual(
+            rem_sensor.extra_state_attributes["pending"][0]["subtitle"],
+            "2 gummies with water",
         )
 
         view_sensor = sensor_mod.HomeHubActiveViewSensor(fake_coord, "entry1")

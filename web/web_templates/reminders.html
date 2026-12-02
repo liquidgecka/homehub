@@ -172,6 +172,13 @@
             font-weight: 700;
             color: #1e293b;
         }
+        .reminder-subtitle {
+            font-size: 0.92rem;
+            color: #475569;
+            margin-top: -4px;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
         .status-pill {
             display: inline-flex;
             align-items: center;
@@ -278,7 +285,7 @@
             display: grid;
             grid-template-columns: 2fr 1fr 1fr;
             gap: 14px;
-            margin-bottom: 20px;
+            margin-bottom: 14px;
         }
         @media (max-width: 640px) {
             .form-grid { grid-template-columns: 1fr; }
@@ -369,6 +376,9 @@
                         <span class="status-pill active">✓ Active</span>
                         {{end}}
                     </div>
+                    {{if .Subtitle}}
+                    <div class="reminder-subtitle">{{.Subtitle}}</div>
+                    {{end}}
                     <div class="reminder-meta">
                         <span class="meta-pill">⏰ {{.Time}}</span>
                         <span class="meta-pill">📅 {{.Days}}</span>
@@ -426,6 +436,11 @@
                             <option value="Tue,Thu">Tue, Thu</option>
                         </select>
                     </div>
+                </div>
+
+                <div class="form-field" style="margin-bottom: 20px;">
+                    <label for="subtitle">Subtitle / Details <span style="font-weight: 400; color: var(--text-muted);">(optional)</span></label>
+                    <input type="text" id="subtitle" name="subtitle" placeholder="e.g. Daisy: 3 3/4 cups, Gordo: 3/4 cup">
                 </div>
 
                 <button type="submit" class="btn-add-reminder">➕ Add Reminder</button>

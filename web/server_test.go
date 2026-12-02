@@ -503,20 +503,33 @@ func TestHandleDeleteLedgerRecord(t *testing.T) {
 }
 
 func TestHandleReminders(t *testing.T) {
-	tempDir := t.TempDir()
 	config.SetMockConfig(config.Config{
 		App: config.AppConfig{
-			WebTemplatesDirectory: tempDir,
+			WebTemplatesDirectory: "web_templates",
 		},
 	})
-	remindersPath := filepath.Join(tempDir, "reminders.html")
-	tmplContentReminders := []byte(
-		"{{range .Reminders}}{{.Title}}{{end}}",
-	)
-	os.WriteFile(remindersPath, tmplContentReminders, 0644)
+
+	origGet := database.GetRemindersDB
+	defer func() { database.GetRemindersDB = origGet }()
 
 	database.GetRemindersDB = func() ([]database.Reminder, error) {
-		return []database.Reminder{{Title: "Feed the dogs"}}, nil
+		return []database.Reminder{
+			{
+				ID:       1,
+				Title:    "Feed dogs lunch",
+				Subtitle: "daisy: 3 3/4 cups, Gordo 3/4 cup",
+				Time:     "12:00",
+				Days:     "Everyday",
+				Enabled:  true,
+			},
+			{
+				ID:      2,
+				Title:   "Take out trash",
+				Time:    "19:00",
+				Days:    "Weekdays",
+				Enabled: true,
+			},
+		}, nil
 	}
 
 	req, err := http.NewRequest("GET", "/reminders", nil)
@@ -534,24 +547,38 @@ func TestHandleReminders(t *testing.T) {
 			status, http.StatusOK,
 		)
 	}
-	if !strings.Contains(rr.Body.String(), "Feed the dogs") {
+	body := rr.Body.String()
+	if !strings.Contains(body, "Feed dogs lunch") {
+		t.Errorf("missing reminder title: %s", body)
+	}
+	if !strings.Contains(body, "daisy: 3 3/4 cups, Gordo 3/4 cup") {
+		t.Errorf("missing reminder subtitle: %s", body)
+	}
+	subCount := strings.Count(body, `<div class="reminder-subtitle">`)
+	if subCount != 1 {
 		t.Errorf(
-			"handler returned body missing reminder title: %s",
-			rr.Body.String(),
+			"expected subtitle div only when set, got %d",
+			subCount,
 		)
 	}
 }
 
 func TestHandleAddReminderWeb(t *testing.T) {
+	origAdd := database.AddReminderDB
+	defer func() { database.AddReminderDB = origAdd }()
+
+	var addedRem database.Reminder
 	var addCalled bool
 	database.AddReminderDB = func(r database.Reminder) (int, error) {
 		addCalled = true
+		addedRem = r
 		return 1, nil
 	}
 
 	form := url.Values{}
-	form.Add("title", "Feed the dogs")
-	form.Add("time", "08:00")
+	form.Add("title", "Feed dogs lunch")
+	form.Add("subtitle", "daisy: 3 3/4 cups, Gordo 3/4 cup")
+	form.Add("time", "12:00")
 	form.Add("days", "Everyday")
 
 	req, err := http.NewRequest(
@@ -576,22 +603,58 @@ func TestHandleAddReminderWeb(t *testing.T) {
 	if !addCalled {
 		t.Error("Expected AddReminderDB to be called")
 	}
+	if addedRem.Title != "Feed dogs lunch" ||
+		addedRem.Subtitle != "daisy: 3 3/4 cups, Gordo 3/4 cup" {
+		t.Errorf("Unexpected added reminder: %+v", addedRem)
+	}
 }
 
 func TestHandleEditReminderWeb(t *testing.T) {
+	config.SetMockConfig(config.Config{
+		App: config.AppConfig{
+			WebTemplatesDirectory: "web_templates",
+		},
+	})
+
+	origGet := database.GetReminderByIDDB
+	origUpdate := database.UpdateReminderDB
+	defer func() {
+		database.GetReminderByIDDB = origGet
+		database.UpdateReminderDB = origUpdate
+	}()
+
+	var updatedRem database.Reminder
 	var updateCalled bool
 	database.GetReminderByIDDB = func(id int) (database.Reminder, error) {
 		return database.Reminder{
-			ID: 1, Title: "Feed the dogs", Time: "08:00", Days: "Everyday",
+			ID:       1,
+			Title:    "Feed dogs lunch",
+			Subtitle: "daisy: 3 3/4 cups, Gordo 3/4 cup",
+			Time:     "12:00",
+			Days:     "Everyday",
 		}, nil
 	}
 	database.UpdateReminderDB = func(r database.Reminder) error {
 		updateCalled = true
+		updatedRem = r
 		return nil
+	}
+
+	// Verify GET edit page populates subtitle field.
+	getReq, _ := http.NewRequest("GET", "/reminders/edit/1", nil)
+	getRR := httptest.NewRecorder()
+	handleEditReminderWeb(getRR, getReq)
+	if getRR.Code != http.StatusOK {
+		t.Fatalf("GET /reminders/edit/1 got %d, want 200", getRR.Code)
+	}
+	editBody := getRR.Body.String()
+	if !strings.Contains(editBody, "daisy: 3 3/4 cups, Gordo 3/4 cup") {
+		t.Errorf("expected edit page to include existing subtitle")
 	}
 
 	form := url.Values{}
 	form.Add("title", "Feed dogs & cats")
+	form.Add("subtitle", "Daisy: 3 cups, Gordo: 1/2 cup")
 	form.Add("time", "08:30")
 	form.Add("days", "Everyday")
 
@@ -616,6 +679,10 @@ func TestHandleEditReminderWeb(t *testing.T) {
 	}
 	if !updateCalled {
 		t.Error("Expected UpdateReminderDB to be called")
+	}
+	if updatedRem.Title != "Feed dogs & cats" ||
+		updatedRem.Subtitle != "Daisy: 3 cups, Gordo: 1/2 cup" {
+		t.Errorf("Unexpected updated reminder: %+v", updatedRem)
 	}
 }
 

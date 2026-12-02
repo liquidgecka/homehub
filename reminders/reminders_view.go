@@ -130,9 +130,9 @@ func (v *RemindersView) buildReminderCard(
 	)
 	subText := canvas.NewText(
 		subTextStr,
-		color.NRGBA{R: 200, G: 200, B: 200, A: 255},
+		color.NRGBA{R: 185, G: 190, B: 200, A: 255},
 	)
-	subText.TextSize = 14
+	subText.TextSize = 13
 
 	var statusText *canvas.Text
 	if !r.Enabled {
@@ -162,11 +162,17 @@ func (v *RemindersView) buildReminderCard(
 	}
 	statusText.TextSize = 13
 
-	leftInfo := container.NewVBox(
-		titleText,
-		subText,
-		statusText,
-	)
+	leftInfo := container.NewVBox(titleText)
+	if subtitle := strings.TrimSpace(r.Subtitle); subtitle != "" {
+		subtitleText := canvas.NewText(
+			subtitle,
+			color.NRGBA{R: 220, G: 225, B: 235, A: 255},
+		)
+		subtitleText.TextSize = 15
+		leftInfo.Add(subtitleText)
+	}
+	leftInfo.Add(subText)
+	leftInfo.Add(statusText)
 
 	actionsBox := container.NewHBox()
 
@@ -249,8 +255,14 @@ func (v *RemindersView) buildReminderCard(
 
 func (v *RemindersView) showAddReminderDialog() {
 	titleEntry := ui.NewKeyboardEntry(v.win)
-	titleEntry.SetPlaceHolder("e.g. Feed the dogs")
+	titleEntry.SetPlaceHolder("e.g. Feed dogs lunch")
 	titleEntry.SetKeyboardTitle("Reminder Title")
+
+	subtitleEntry := ui.NewKeyboardEntry(v.win)
+	subtitleEntry.SetPlaceHolder(
+		"Optional details (e.g. Daisy: 3 3/4 cups)",
+	)
+	subtitleEntry.SetKeyboardTitle("Reminder Subtitle")
 
 	timePicker := ui.NewTimePicker("08:00")
 
@@ -274,6 +286,7 @@ func (v *RemindersView) showAddReminderDialog() {
 	form := &widget.Form{
 		Items: []*widget.FormItem{
 			widget.NewFormItem("Title", titleEntry),
+			widget.NewFormItem("Subtitle", subtitleEntry),
 			widget.NewFormItem("Time", timePicker),
 			widget.NewFormItem("Days", daysSelect),
 			widget.NewFormItem("Active", enabledCheck),
@@ -296,6 +309,7 @@ func (v *RemindersView) showAddReminderDialog() {
 				return
 			}
 			title := strings.TrimSpace(titleEntry.Text)
+			subtitle := strings.TrimSpace(subtitleEntry.Text)
 			days := daysSelect.Selected
 			if days == "" {
 				days = "Everyday"
@@ -310,6 +324,7 @@ func (v *RemindersView) showAddReminderDialog() {
 
 			newRem := database.Reminder{
 				Title:        title,
+				Subtitle:     subtitle,
 				Time:         formattedTime,
 				Days:         days,
 				Enabled:      enabledCheck.Checked,
@@ -331,6 +346,13 @@ func (v *RemindersView) showEditReminderDialog(r database.Reminder) {
 	titleEntry := ui.NewKeyboardEntry(v.win)
 	titleEntry.SetText(r.Title)
 	titleEntry.SetKeyboardTitle("Reminder Title")
+
+	subtitleEntry := ui.NewKeyboardEntry(v.win)
+	subtitleEntry.SetText(r.Subtitle)
+	subtitleEntry.SetPlaceHolder(
+		"Optional details (e.g. Daisy: 3 3/4 cups)",
+	)
+	subtitleEntry.SetKeyboardTitle("Reminder Subtitle")
 
 	timePicker := ui.NewTimePicker(r.Time)
 
@@ -354,6 +376,7 @@ func (v *RemindersView) showEditReminderDialog(r database.Reminder) {
 	form := &widget.Form{
 		Items: []*widget.FormItem{
 			widget.NewFormItem("Title", titleEntry),
+			widget.NewFormItem("Subtitle", subtitleEntry),
 			widget.NewFormItem("Time", timePicker),
 			widget.NewFormItem("Days", daysSelect),
 			widget.NewFormItem("Active", enabledCheck),
@@ -376,6 +399,7 @@ func (v *RemindersView) showEditReminderDialog(r database.Reminder) {
 				return
 			}
 			title := strings.TrimSpace(titleEntry.Text)
+			subtitle := strings.TrimSpace(subtitleEntry.Text)
 			days := daysSelect.Selected
 
 			if title == "" {
@@ -385,6 +409,7 @@ func (v *RemindersView) showEditReminderDialog(r database.Reminder) {
 			}
 
 			r.Title = title
+			r.Subtitle = subtitle
 			r.Time = timePicker.Time24()
 			r.Days = days
 			r.Enabled = enabledCheck.Checked
@@ -422,13 +447,19 @@ func CreatePhotoOverlayView() *fyne.Container {
 		),
 	)
 
-	var lastDisplayedIDs []int
+	type displayedReminder struct {
+		id       int
+		title    string
+		subtitle string
+		time     string
+	}
+	var lastDisplayed []displayedReminder
 
 	var updateOverlay func()
 	updateOverlay = func() {
 		pending, err := GetPendingReminders()
 		if err != nil || len(pending) == 0 {
-			lastDisplayedIDs = nil
+			lastDisplayed = nil
 			overlayContent.Objects = nil
 			wasVisible := outerBox.Visible() || rootContainer.Visible()
 			outerBox.Hide()
@@ -440,10 +471,13 @@ func CreatePhotoOverlayView() *fyne.Container {
 			return
 		}
 
-		same := len(pending) == len(lastDisplayedIDs)
+		same := len(pending) == len(lastDisplayed)
 		if same {
 			for i, r := range pending {
-				if r.ID != lastDisplayedIDs[i] {
+				prev := lastDisplayed[i]
+				if r.ID != prev.id || r.Title != prev.title ||
+					r.Subtitle != prev.subtitle ||
+					r.Time != prev.time {
 					same = false
 					break
 				}
@@ -453,9 +487,14 @@ func CreatePhotoOverlayView() *fyne.Container {
 			return
 		}
 
-		lastDisplayedIDs = make([]int, len(pending))
+		lastDisplayed = make([]displayedReminder, len(pending))
 		for i, r := range pending {
-			lastDisplayedIDs[i] = r.ID
+			lastDisplayed[i] = displayedReminder{
+				id:       r.ID,
+				title:    r.Title,
+				subtitle: r.Subtitle,
+				time:     r.Time,
+			}
 		}
 
 		overlayContent.Objects = nil
@@ -476,15 +515,27 @@ func CreatePhotoOverlayView() *fyne.Container {
 			title.TextSize = 22
 			title.TextStyle.Bold = true
 
+			textBox := container.NewVBox(title)
+			subtitle := strings.TrimSpace(item.Subtitle)
+			if subtitle != "" {
+				subCol := color.NRGBA{
+					R: 225, G: 230, B: 240, A: 255,
+				}
+				subtitleText := canvas.NewText(subtitle, subCol)
+				subtitleText.TextSize = 16
+				textBox.Add(subtitleText)
+			}
+
 			subStr := fmt.Sprintf(
 				"Scheduled for %s",
 				formatTime12Hr(item.Time),
 			)
 			sub := canvas.NewText(
 				subStr,
-				color.NRGBA{R: 220, G: 220, B: 220, A: 255},
+				color.NRGBA{R: 185, G: 190, B: 205, A: 255},
 			)
-			sub.TextSize = 16
+			sub.TextSize = 14
+			textBox.Add(sub)
 
 			var ackBtn *widget.Button
 			ackBtn = widget.NewButtonWithIcon(
@@ -494,7 +545,7 @@ func CreatePhotoOverlayView() *fyne.Container {
 						activity.ResetTimer()
 					}
 					if len(pending) <= 1 {
-						lastDisplayedIDs = nil
+						lastDisplayed = nil
 						overlayContent.Objects = nil
 						outerBox.Hide()
 						outerBox.Refresh()
@@ -519,8 +570,8 @@ func CreatePhotoOverlayView() *fyne.Container {
 
 			itemBox := container.NewBorder(
 				nil, nil,
-				container.NewVBox(title, sub),
-				ackBtn,
+				container.NewPadded(textBox),
+				container.NewCenter(ackBtn),
 			)
 
 			cardContainer := container.New(

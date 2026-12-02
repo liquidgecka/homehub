@@ -475,8 +475,9 @@ func TestReminderFunctions(t *testing.T) {
 
 	// 1. Add reminder
 	rem := Reminder{
-		Title:        "Feed the dogs",
-		Time:         "08:00",
+		Title:        "Feed dogs lunch",
+		Subtitle:     "daisy: 3 3/4 cups, Gordo 3/4 cup",
+		Time:         "12:00",
 		Days:         "Everyday",
 		Enabled:      true,
 		Acknowledged: true,
@@ -497,8 +498,14 @@ func TestReminderFunctions(t *testing.T) {
 	if len(list) != 1 {
 		t.Fatalf("Expected 1 reminder, got %d", len(list))
 	}
-	if list[0].Title != "Feed the dogs" {
-		t.Errorf("Title mismatch: got %s, want Feed the dogs", list[0].Title)
+	if list[0].Title != "Feed dogs lunch" {
+		t.Errorf(
+			"Title mismatch: got %s, want Feed dogs lunch",
+			list[0].Title,
+		)
+	}
+	if list[0].Subtitle != "daisy: 3 3/4 cups, Gordo 3/4 cup" {
+		t.Errorf("Subtitle mismatch: got %q", list[0].Subtitle)
 	}
 
 	// 3. Get reminder by ID
@@ -506,12 +513,16 @@ func TestReminderFunctions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetReminderByIDDB failed: %v", err)
 	}
-	if fetched.Time != "08:00" {
-		t.Errorf("Time mismatch: got %s, want 08:00", fetched.Time)
+	if fetched.Time != "12:00" {
+		t.Errorf("Time mismatch: got %s, want 12:00", fetched.Time)
+	}
+	if fetched.Subtitle != "daisy: 3 3/4 cups, Gordo 3/4 cup" {
+		t.Errorf("Subtitle mismatch: got %q", fetched.Subtitle)
 	}
 
 	// 4. Update reminder
 	fetched.Title = "Feed dogs & cats"
+	fetched.Subtitle = "Daisy: 3 cups, Gordo: 1/2 cup"
 	fetched.Time = "08:30"
 	if err := UpdateReminderDB(fetched); err != nil {
 		t.Fatalf("UpdateReminderDB failed: %v", err)
@@ -521,7 +532,9 @@ func TestReminderFunctions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetReminderByIDDB failed: %v", err)
 	}
-	if updated.Title != "Feed dogs & cats" || updated.Time != "08:30" {
+	if updated.Title != "Feed dogs & cats" ||
+		updated.Subtitle != "Daisy: 3 cups, Gordo: 1/2 cup" ||
+		updated.Time != "08:30" {
 		t.Errorf("Updated values mismatch: %+v", updated)
 	}
 
@@ -555,6 +568,75 @@ func TestReminderFunctions(t *testing.T) {
 	finalList, _ := GetRemindersDB()
 	if len(finalList) != 0 {
 		t.Errorf("Expected 0 reminders after deletion, got %d", len(finalList))
+	}
+}
+
+func TestRemindersSubtitleSchemaMigration(t *testing.T) {
+	legacyDB, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatalf("Failed to open in-memory db: %v", err)
+	}
+	legacyDB.SetMaxOpenConns(1)
+	defer func() {
+		legacyDB.Close()
+		SetDB(nil)
+	}()
+
+	// Create legacy reminders table without subtitle column.
+	legacySchema := `
+	CREATE TABLE reminders (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		title TEXT NOT NULL,
+		time TEXT NOT NULL,
+		days TEXT NOT NULL DEFAULT 'Everyday',
+		enabled BOOLEAN NOT NULL DEFAULT TRUE,
+		last_triggered DATETIME,
+		acknowledged BOOLEAN NOT NULL DEFAULT TRUE,
+		acknowledged_at DATETIME
+	);`
+	if _, err := legacyDB.Exec(legacySchema); err != nil {
+		t.Fatalf("Failed to create legacy reminders table: %v", err)
+	}
+	if _, err := legacyDB.Exec(
+		`INSERT INTO reminders (title, time, days) ` +
+			`VALUES ('Legacy', '07:00', 'Everyday');`,
+	); err != nil {
+		t.Fatalf("Failed to seed legacy reminder: %v", err)
+	}
+
+	SetDB(legacyDB)
+	if err := InitDB(); err != nil {
+		t.Fatalf("InitDB migration failed: %v", err)
+	}
+
+	list, err := GetRemindersDB()
+	if err != nil {
+		t.Fatalf("GetRemindersDB after migration failed: %v", err)
+	}
+	if len(list) != 1 || list[0].Title != "Legacy" ||
+		list[0].Subtitle != "" {
+		t.Fatalf("Unexpected migrated reminder: %+v", list)
+	}
+
+	newID, err := AddReminderDB(Reminder{
+		Title:    "Feed dogs lunch",
+		Subtitle: "daisy: 3 3/4 cups, Gordo 3/4 cup",
+		Time:     "12:00",
+		Days:     "Everyday",
+		Enabled:  true,
+	})
+	if err != nil {
+		t.Fatalf("AddReminderDB after migration failed: %v", err)
+	}
+	added, err := GetReminderByIDDB(newID)
+	if err != nil {
+		t.Fatalf("GetReminderByIDDB failed: %v", err)
+	}
+	if added.Subtitle != "daisy: 3 3/4 cups, Gordo 3/4 cup" {
+		t.Errorf(
+			"Unexpected subtitle after migration: %q",
+			added.Subtitle,
+		)
 	}
 }
 

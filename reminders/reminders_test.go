@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
@@ -387,6 +388,111 @@ func findButtonByText(obj fyne.CanvasObject, text string) *widget.Button {
 		}
 	}
 	return nil
+}
+
+func findCanvasText(obj fyne.CanvasObject, text string) *canvas.Text {
+	if txt, ok := obj.(*canvas.Text); ok && txt.Text == text {
+		return txt
+	}
+	if cont, ok := obj.(*fyne.Container); ok {
+		for _, child := range cont.Objects {
+			if found := findCanvasText(child, text); found != nil {
+				return found
+			}
+		}
+	}
+	return nil
+}
+
+func TestSubtitleRenderingInCardAndOverlay(t *testing.T) {
+	cleanup := setupTestDB(t)
+	defer cleanup()
+	defer ClearListeners()
+
+	win := test.NewWindow(widget.NewLabel("Test Subtitle"))
+	defer win.Close()
+	v := NewRemindersView(win, container.NewMax())
+
+	// Card with subtitle renders smaller second line under title.
+	withSub := database.Reminder{
+		ID:       1,
+		Title:    "Feed dogs lunch",
+		Subtitle: "daisy: 3 3/4 cups, Gordo 3/4 cup",
+		Time:     "12:00",
+		Days:     "Everyday",
+		Enabled:  true,
+	}
+	cardWithSub := v.buildReminderCard(withSub)
+	titleObj := findCanvasText(cardWithSub, "Feed dogs lunch")
+	subObj := findCanvasText(
+		cardWithSub, "daisy: 3 3/4 cups, Gordo 3/4 cup",
+	)
+	if titleObj == nil || subObj == nil {
+		t.Fatalf(
+			"expected title and subtitle in card, got %v / %v",
+			titleObj, subObj,
+		)
+	}
+	if subObj.TextSize >= titleObj.TextSize {
+		t.Errorf(
+			"expected subtitle size (%v) < title size (%v)",
+			subObj.TextSize, titleObj.TextSize,
+		)
+	}
+
+	// Card without subtitle omits empty text lines.
+	withoutSub := database.Reminder{
+		ID:      2,
+		Title:   "Walk dogs",
+		Time:    "17:00",
+		Days:    "Everyday",
+		Enabled: true,
+	}
+	cardWithoutSub := v.buildReminderCard(withoutSub)
+	if findCanvasText(cardWithoutSub, "") != nil {
+		t.Error("expected no empty canvas.Text when subtitle is unset")
+	}
+
+	// Photo overlay renders subtitle and refreshes when subtitle changes.
+	id, err := database.AddReminderDB(database.Reminder{
+		Title:         "Feed dogs lunch",
+		Subtitle:      "daisy: 3 3/4 cups, Gordo 3/4 cup",
+		Time:          "12:00",
+		Days:          "Everyday",
+		Enabled:       true,
+		Acknowledged:  false,
+		LastTriggered: time.Now(),
+	})
+	if err != nil {
+		t.Fatalf("AddReminderDB failed: %v", err)
+	}
+
+	overlay := CreatePhotoOverlayView()
+	ovTitle := findCanvasText(overlay, "Feed dogs lunch")
+	ovSub := findCanvasText(overlay, "daisy: 3 3/4 cups, Gordo 3/4 cup")
+	if ovTitle == nil || ovSub == nil {
+		t.Fatalf(
+			"expected overlay title and subtitle, got %v / %v",
+			ovTitle, ovSub,
+		)
+	}
+	if ovSub.TextSize >= ovTitle.TextSize {
+		t.Errorf(
+			"expected overlay subtitle size (%v) < title size (%v)",
+			ovSub.TextSize, ovTitle.TextSize,
+		)
+	}
+
+	// Updating subtitle on pending reminder updates the visible overlay.
+	rem, _ := database.GetReminderByIDDB(id)
+	rem.Subtitle = "Daisy: 3.5 cups, Gordo: 0.75 cup"
+	if err := database.UpdateReminderDB(rem); err != nil {
+		t.Fatalf("UpdateReminderDB failed: %v", err)
+	}
+	NotifyListeners()
+	if findCanvasText(overlay, "Daisy: 3.5 cups, Gordo: 0.75 cup") == nil {
+		t.Error("expected overlay to update after subtitle edit")
+	}
 }
 
 func TestPhotoOverlayView_WithPendingReminders(t *testing.T) {

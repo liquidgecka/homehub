@@ -1810,9 +1810,10 @@ func handleAddReminderWeb(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.ParseForm()
-	title := r.FormValue("title")
-	timeStr := r.FormValue("time")
-	days := r.FormValue("days")
+	title := strings.TrimSpace(r.FormValue("title"))
+	subtitle := strings.TrimSpace(r.FormValue("subtitle"))
+	timeStr := strings.TrimSpace(r.FormValue("time"))
+	days := strings.TrimSpace(r.FormValue("days"))
 	if days == "" {
 		days = "Everyday"
 	}
@@ -1822,6 +1823,7 @@ func handleAddReminderWeb(w http.ResponseWriter, r *http.Request) {
 	}
 	newRem := database.Reminder{
 		Title:        title,
+		Subtitle:     subtitle,
 		Time:         timeStr,
 		Days:         days,
 		Enabled:      true,
@@ -1943,9 +1945,10 @@ func handleEditReminderWeb(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method == http.MethodPost {
 		r.ParseForm()
-		title := r.FormValue("title")
-		timeStr := r.FormValue("time")
-		days := r.FormValue("days")
+		title := strings.TrimSpace(r.FormValue("title"))
+		subtitle := strings.TrimSpace(r.FormValue("subtitle"))
+		timeStr := strings.TrimSpace(r.FormValue("time"))
+		days := strings.TrimSpace(r.FormValue("days"))
 		if days == "" {
 			days = "Everyday"
 		}
@@ -1955,6 +1958,7 @@ func handleEditReminderWeb(w http.ResponseWriter, r *http.Request) {
 		}
 
 		rem.Title = title
+		rem.Subtitle = subtitle
 		rem.Time = timeStr
 		rem.Days = days
 

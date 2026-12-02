@@ -302,8 +302,9 @@ func TestAPIRemindersAndAcknowledge(t *testing.T) {
 	defer cleanupDB()
 
 	id, err := database.AddReminderDB(database.Reminder{
-		Title:         "Take pills",
-		Time:          "09:00",
+		Title:         "Feed dogs lunch",
+		Subtitle:      "daisy: 3 3/4 cups, Gordo 3/4 cup",
+		Time:          "12:00",
 		Days:          "Everyday",
 		Enabled:       true,
 		Acknowledged:  false,
@@ -326,7 +327,9 @@ func TestAPIRemindersAndAcknowledge(t *testing.T) {
 	if err := json.NewDecoder(rrList.Body).Decode(&listResp); err != nil {
 		t.Fatalf("decode reminders: %v", err)
 	}
-	if listResp.PendingCount != 1 || len(listResp.Reminders) != 1 {
+	wantSub := "daisy: 3 3/4 cups, Gordo 3/4 cup"
+	if listResp.PendingCount != 1 || len(listResp.Reminders) != 1 ||
+		listResp.Reminders[0].Subtitle != wantSub {
 		t.Fatalf("unexpected reminders payload: %+v", listResp)
 	}
 

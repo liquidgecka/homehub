@@ -51,7 +51,12 @@ class HomeHubPendingRemindersSensor(HomeHubEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         reminders = (self.coordinator.data or {}).get("reminders", {})
         pending = [
-            {"id": r.get("id"), "title": r.get("title"), "time": r.get("time")}
+            {
+                "id": r.get("id"),
+                "title": r.get("title"),
+                "subtitle": r.get("subtitle") or "",
+                "time": r.get("time"),
+            }
             for r in reminders.get("reminders", [])
             if r.get("enabled")
             and not r.get("acknowledged")

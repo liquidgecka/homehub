@@ -234,6 +234,11 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="subtitle">Subtitle / Details <span style="font-weight: 400; color: var(--text-muted);">(optional)</span></label>
+                    <input type="text" id="subtitle" name="subtitle" class="form-control" value="{{.Subtitle}}" placeholder="e.g. Daisy: 3 3/4 cups, Gordo: 3/4 cup">
+                </div>
+
+                <div class="form-group">
                     <label for="time">Time (HH:MM 24-hr)</label>
                     <input type="time" id="time" name="time" class="form-control" value="{{.Time}}" required>
                 </div>

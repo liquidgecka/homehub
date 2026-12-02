@@ -79,6 +79,7 @@ type LedgerRecord struct {
 type Reminder struct {
 	ID             int       `json:"id"`
 	Title          string    `json:"title"`
+	Subtitle       string    `json:"subtitle"`
 	Time           string    `json:"time"`
 	Days           string    `json:"days"`
 	Enabled        bool      `json:"enabled"`
@@ -174,6 +175,7 @@ func InitDB() error {
 	CREATE TABLE IF NOT EXISTS reminders (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		title TEXT NOT NULL,
+		subtitle TEXT NOT NULL DEFAULT '',
 		time TEXT NOT NULL,
 		days TEXT NOT NULL DEFAULT 'Everyday',
 		enabled BOOLEAN NOT NULL DEFAULT TRUE,
@@ -184,6 +186,10 @@ func InitDB() error {
 
 	if _, err := db.Exec(createRemindersTableSQL); err != nil {
 		return fmt.Errorf("unable to create reminders table: %w", err)
+	}
+
+	if err := ensureRemindersSubtitleColumn(); err != nil {
+		return err
 	}
 
 	createCelebrationsTableSQL := `
@@ -828,6 +834,58 @@ var DeleteShoppingStoreMetadata = func(storeID int) error {
 	return nil
 }
 
+// ensureRemindersSubtitleColumn migrates existing reminders tables created
+// prior to subtitle support so they include the subtitle column.
+func ensureRemindersSubtitleColumn() error {
+	rows, err := db.Query(`PRAGMA table_info(reminders);`)
+	if err != nil {
+		return fmt.Errorf(
+			"unable to inspect reminders table schema: %w", err,
+		)
+	}
+	hasSubtitle := false
+	for rows.Next() {
+		var (
+			cid       int
+			name      string
+			colType   string
+			notNull   int
+			dfltValue sql.NullString
+			pk        int
+		)
+		if err := rows.Scan(
+			&cid, &name, &colType, &notNull, &dfltValue, &pk,
+		); err != nil {
+			rows.Close()
+			return fmt.Errorf(
+				"unable to scan reminders schema: %w", err,
+			)
+		}
+		if strings.EqualFold(name, "subtitle") {
+			hasSubtitle = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return fmt.Errorf(
+			"error reading reminders table schema: %w", err,
+		)
+	}
+	rows.Close()
+
+	if !hasSubtitle {
+		alterSQL := `ALTER TABLE reminders ` +
+			`ADD COLUMN subtitle TEXT NOT NULL DEFAULT '';`
+		if _, err := db.Exec(alterSQL); err != nil {
+			return fmt.Errorf(
+				"unable to add subtitle column to reminders: %w",
+				err,
+			)
+		}
+	}
+	return nil
+}
+
 // AddReminderDB adds a new reminder to the database.
 var AddReminderDB = func(item Reminder) (int, error) {
 	if db == nil {
@@ -837,8 +895,9 @@ var AddReminderDB = func(item Reminder) (int, error) {
 		item.Days = "Everyday"
 	}
 	insertSQL := `INSERT INTO reminders ` +
-		`(title, time, days, enabled, last_triggered, acknowledged, ` +
-		`acknowledged_at) VALUES (?, ?, ?, ?, ?, ?, ?);`
+		`(title, subtitle, time, days, enabled, last_triggered, ` +
+		`acknowledged, acknowledged_at) ` +
+		`VALUES (?, ?, ?, ?, ?, ?, ?, ?);`
 	var lastTrig, ackAt interface{}
 	if !item.LastTriggered.IsZero() {
 		lastTrig = item.LastTriggered
@@ -847,8 +906,8 @@ var AddReminderDB = func(item Reminder) (int, error) {
 		ackAt = item.AcknowledgedAt
 	}
 	result, err := db.Exec(
-		insertSQL, item.Title, item.Time, item.Days, item.Enabled,
-		lastTrig, item.Acknowledged, ackAt,
+		insertSQL, item.Title, item.Subtitle, item.Time, item.Days,
+		item.Enabled, lastTrig, item.Acknowledged, ackAt,
 	)
 	if err != nil {
 		return 0, fmt.Errorf("unable to add reminder: %w", err)
@@ -867,8 +926,9 @@ var GetRemindersDB = func() ([]Reminder, error) {
 	if db == nil {
 		return nil, fmt.Errorf("database not initialized")
 	}
-	selectSQL := `SELECT id, title, time, days, enabled, last_triggered, ` +
-		`acknowledged, acknowledged_at FROM reminders ORDER BY id ASC;`
+	selectSQL := `SELECT id, title, subtitle, time, days, enabled, ` +
+		`last_triggered, acknowledged, acknowledged_at ` +
+		`FROM reminders ORDER BY id ASC;`
 	rows, err := db.Query(selectSQL)
 	if err != nil {
 		return nil, fmt.Errorf("unable to retrieve reminders: %w", err)
@@ -880,8 +940,8 @@ var GetRemindersDB = func() ([]Reminder, error) {
 		var r Reminder
 		var lastTriggered, ackAt sql.NullTime
 		if err := rows.Scan(
-			&r.ID, &r.Title, &r.Time, &r.Days, &r.Enabled,
-			&lastTriggered, &r.Acknowledged, &ackAt,
+			&r.ID, &r.Title, &r.Subtitle, &r.Time, &r.Days,
+			&r.Enabled, &lastTriggered, &r.Acknowledged, &ackAt,
 		); err != nil {
 			return nil, fmt.Errorf("unable to scan reminder: %w", err)
 		}
@@ -901,13 +961,14 @@ var GetReminderByIDDB = func(id int) (Reminder, error) {
 	if db == nil {
 		return Reminder{}, fmt.Errorf("database not initialized")
 	}
-	selectSQL := `SELECT id, title, time, days, enabled, last_triggered, ` +
-		`acknowledged, acknowledged_at FROM reminders WHERE id = ?;`
+	selectSQL := `SELECT id, title, subtitle, time, days, enabled, ` +
+		`last_triggered, acknowledged, acknowledged_at ` +
+		`FROM reminders WHERE id = ?;`
 	row := db.QueryRow(selectSQL, id)
 	var r Reminder
 	var lastTriggered, ackAt sql.NullTime
 	err := row.Scan(
-		&r.ID, &r.Title, &r.Time, &r.Days, &r.Enabled,
+		&r.ID, &r.Title, &r.Subtitle, &r.Time, &r.Days, &r.Enabled,
 		&lastTriggered, &r.Acknowledged, &ackAt,
 	)
 	if err != nil {
@@ -932,7 +993,8 @@ var UpdateReminderDB = func(item Reminder) error {
 	if item.Days == "" {
 		item.Days = "Everyday"
 	}
-	updateSQL := `UPDATE reminders SET title = ?, time = ?, days = ?, ` +
+	updateSQL := `UPDATE reminders ` +
+		`SET title = ?, subtitle = ?, time = ?, days = ?, ` +
 		`enabled = ?, last_triggered = ?, acknowledged = ?, ` +
 		`acknowledged_at = ? WHERE id = ?;`
 	var lastTrig, ackAt interface{}
@@ -943,8 +1005,8 @@ var UpdateReminderDB = func(item Reminder) error {
 		ackAt = item.AcknowledgedAt
 	}
 	_, err := db.Exec(
-		updateSQL, item.Title, item.Time, item.Days, item.Enabled,
-		lastTrig, item.Acknowledged, ackAt, item.ID,
+		updateSQL, item.Title, item.Subtitle, item.Time, item.Days,
+		item.Enabled, lastTrig, item.Acknowledged, ackAt, item.ID,
 	)
 	if err != nil {
 		return fmt.Errorf("unable to update reminder %d: %w", item.ID, err)
