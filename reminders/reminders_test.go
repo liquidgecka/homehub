@@ -27,6 +27,7 @@ import (
 	"github.com/liquidgecka/homehub/activity"
 	"github.com/liquidgecka/homehub/database"
 	"github.com/liquidgecka/homehub/dialogs"
+	"github.com/liquidgecka/homehub/ui"
 )
 
 func setupTestDB(t *testing.T) func() {
@@ -675,5 +676,90 @@ func TestPhotoOverlayView_MultipleRemindersAcknowledge(t *testing.T) {
 	rem2, err := database.GetReminderByIDDB(id2)
 	if err != nil || !rem2.Acknowledged {
 		t.Errorf("Expected reminder 2 acknowledged, err: %v", err)
+	}
+}
+
+func findFormInObject(obj fyne.CanvasObject) *widget.Form {
+	if f, ok := obj.(*widget.Form); ok {
+		return f
+	}
+	if popup, ok := obj.(*widget.PopUp); ok && popup.Content != nil {
+		return findFormInObject(popup.Content)
+	}
+	if cont, ok := obj.(*fyne.Container); ok {
+		for _, child := range cont.Objects {
+			if found := findFormInObject(child); found != nil {
+				return found
+			}
+		}
+	}
+	return nil
+}
+
+func TestEditReminderDialogLabelsAndValues(t *testing.T) {
+	cleanup := setupTestDB(t)
+	defer cleanup()
+	defer dialogs.CloseAll()
+
+	win := test.NewWindow(container.NewMax())
+	win.Resize(fyne.NewSize(800, 600))
+	defer win.Close()
+
+	v := NewRemindersView(win, container.NewMax())
+	rem := database.Reminder{
+		ID:       7,
+		Title:    "Feed dogs lunch",
+		Subtitle: "Daisy: 3 3/4 cups",
+		Time:     "12:30",
+		Days:     "Mon,Tue,Thu",
+		Enabled:  true,
+	}
+	v.showEditReminderDialog(rem)
+
+	overlays := win.Canvas().Overlays().List()
+	if len(overlays) == 0 {
+		t.Fatal("expected edit reminder dialog overlay to be shown")
+	}
+
+	form := findFormInObject(overlays[len(overlays)-1])
+	if form == nil {
+		t.Fatal("expected widget.Form inside edit reminder dialog")
+	}
+
+	wantLabels := []string{"Title", "Subtitle", "Time", "Days", "Active"}
+	if len(form.Items) != len(wantLabels) {
+		t.Fatalf(
+			"got %d form items, want %d", len(form.Items), len(wantLabels),
+		)
+	}
+	for i, want := range wantLabels {
+		if form.Items[i].Text != want {
+			t.Errorf(
+				"form.Items[%d].Text = %q, want %q",
+				i, form.Items[i].Text, want,
+			)
+		}
+	}
+
+	titleEntry, ok := form.Items[0].Widget.(*ui.KeyboardEntry)
+	if !ok || titleEntry.Text != "Feed dogs lunch" ||
+		titleEntry.PlaceHolder == "" {
+		t.Errorf("unexpected title entry: %+v", form.Items[0].Widget)
+	}
+
+	subEntry, ok := form.Items[1].Widget.(*ui.KeyboardEntry)
+	if !ok || subEntry.Text != "Daisy: 3 3/4 cups" ||
+		subEntry.PlaceHolder == "" {
+		t.Errorf("unexpected subtitle entry: %+v", form.Items[1].Widget)
+	}
+
+	tp, ok := form.Items[2].Widget.(*ui.TimePicker)
+	if !ok || tp.Time24() != "12:30" {
+		t.Errorf("unexpected time picker: %+v", form.Items[2].Widget)
+	}
+
+	daysSel, ok := form.Items[3].Widget.(*widget.Select)
+	if !ok || daysSel.Selected != "Mon,Tue,Thu" {
+		t.Errorf("unexpected days select: %+v", form.Items[3].Widget)
 	}
 }

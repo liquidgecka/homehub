@@ -2643,3 +2643,90 @@ func TestHandleAppAway(t *testing.T) {
 		}
 	})
 }
+
+func TestHandleRemindersEmbeddedAndFallbackTemplates(t *testing.T) {
+	origGetAll := database.GetRemindersDB
+	origGetByID := database.GetReminderByIDDB
+	defer func() {
+		database.GetRemindersDB = origGetAll
+		database.GetReminderByIDDB = origGetByID
+	}()
+
+	sample := database.Reminder{
+		ID:       42,
+		Title:    "Give dogs dinner",
+		Subtitle: "Daisy: 3 3/4 cups",
+		Time:     "18:00",
+		Days:     "Mon,Tue,Thu",
+		Enabled:  true,
+	}
+	database.GetRemindersDB = func() ([]database.Reminder, error) {
+		return []database.Reminder{sample}, nil
+	}
+	database.GetReminderByIDDB = func(id int) (database.Reminder, error) {
+		return sample, nil
+	}
+
+	t.Run("Default production path uses embedded templates", func(t *testing.T) {
+		restore := config.SetMockConfig(config.Config{
+			App: config.AppConfig{
+				WebTemplatesDirectory: "/usr/share/homehub/web_templates",
+			},
+		})
+		defer restore()
+
+		req, _ := http.NewRequest("GET", "/reminders", nil)
+		rr := httptest.NewRecorder()
+		handleReminders(rr, req)
+		if rr.Code != http.StatusOK {
+			t.Fatalf("GET /reminders got %d, want 200", rr.Code)
+		}
+		body := rr.Body.String()
+		if !strings.Contains(body, `/reminders/edit/42`) {
+			t.Errorf("expected edit link in /reminders output, got: %s", body)
+		}
+
+		editReq, _ := http.NewRequest("GET", "/reminders/edit/42", nil)
+		editRR := httptest.NewRecorder()
+		handleEditReminderWeb(editRR, editReq)
+		if editRR.Code != http.StatusOK {
+			t.Fatalf("GET /reminders/edit/42 got %d, want 200", editRR.Code)
+		}
+		editBody := editRR.Body.String()
+		if !strings.Contains(
+			editBody, `<option value="Mon,Tue,Thu" selected>Mon,Tue,Thu</option>`,
+		) {
+			t.Errorf("expected custom Days option in edit form: %s", editBody)
+		}
+	})
+
+	t.Run("Broken custom template falls back without truncating", func(t *testing.T) {
+		tempDir := t.TempDir()
+		broken := `<div>{{range .Reminders}}{{.Title}}{{if .UnknownField}}x{{end}}<a href="/reminders/edit/{{.ID}}">Edit</a>{{end}}</div>`
+		if err := os.WriteFile(
+			filepath.Join(tempDir, "reminders.html"), []byte(broken), 0644,
+		); err != nil {
+			t.Fatal(err)
+		}
+		restore := config.SetMockConfig(config.Config{
+			App: config.AppConfig{
+				WebTemplatesDirectory: tempDir,
+			},
+		})
+		defer restore()
+
+		req, _ := http.NewRequest("GET", "/reminders", nil)
+		rr := httptest.NewRecorder()
+		handleReminders(rr, req)
+		if rr.Code != http.StatusOK {
+			t.Fatalf("expected fallback 200 OK, got %d", rr.Code)
+		}
+		body := rr.Body.String()
+		if !strings.Contains(body, `/reminders/edit/42`) {
+			t.Errorf(
+				"expected fallback embedded template with edit link, got: %s",
+				body,
+			)
+		}
+	})
+}

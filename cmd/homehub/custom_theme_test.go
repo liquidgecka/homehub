@@ -36,6 +36,11 @@ func TestMyThemeColorForcesDarkPalette(t *testing.T) {
 	if got := mt.Color(theme.ColorNameForeground, theme.VariantLight); got != color.White {
 		t.Errorf("ColorNameForeground = %v, want white", got)
 	}
+	if got := mt.Color(
+		theme.ColorNameForegroundOnPrimary, theme.VariantLight,
+	); got != color.White {
+		t.Errorf("ColorNameForegroundOnPrimary = %v, want white", got)
+	}
 	if got := mt.Color(theme.ColorNameBackground, theme.VariantLight); got != color.Black {
 		t.Errorf("ColorNameBackground = %v, want black", got)
 	}
@@ -43,6 +48,7 @@ func TestMyThemeColorForcesDarkPalette(t *testing.T) {
 	darkNames := []fyne.ThemeColorName{
 		theme.ColorNameOverlayBackground,
 		theme.ColorNameInputBackground,
+		theme.ColorNameInputBorder,
 		theme.ColorNameMenuBackground,
 		theme.ColorNamePlaceHolder,
 	}
@@ -60,6 +66,21 @@ func TestMyThemeColorForcesDarkPalette(t *testing.T) {
 			t.Errorf(
 				"Color(%q, VariantLight) matched light palette %v",
 				name, wantLight,
+			)
+		}
+	}
+
+	// Even if the underlying base theme is explicitly light, dialog and input
+	// surfaces must remain dark so white foreground labels and values stay
+	// readable.
+	mtOverLight := &myTheme{Theme: theme.LightTheme()}
+	for _, name := range darkNames {
+		got := mtOverLight.Color(name, theme.VariantLight)
+		wantDark := base.Color(name, theme.VariantDark)
+		if got != wantDark {
+			t.Errorf(
+				"myTheme(LightTheme).Color(%q) = %v, want %v",
+				name, got, wantDark,
 			)
 		}
 	}

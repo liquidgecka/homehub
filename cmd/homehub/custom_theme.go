@@ -40,10 +40,20 @@ func (t *myTheme) Color(
 		return color.Black // Unselected button background
 	case theme.ColorNamePrimary:
 		return color.NRGBA{B: 255, A: 255} // Selected button background (blue)
-	case theme.ColorNameForeground:
+	case theme.ColorNameForeground, theme.ColorNameForegroundOnPrimary:
 		return color.White // Icon/Text color for theme-aware elements
 	case theme.ColorNameBackground:
 		return color.Black // Ensure consistent dark background
+	case theme.ColorNameOverlayBackground:
+		return color.NRGBA{R: 0x18, G: 0x1d, B: 0x25, A: 0xff}
+	case theme.ColorNameInputBackground:
+		return color.NRGBA{R: 0x20, G: 0x20, B: 0x23, A: 0xff}
+	case theme.ColorNameInputBorder:
+		return color.NRGBA{R: 0x39, G: 0x39, B: 0x3a, A: 0xff}
+	case theme.ColorNameMenuBackground:
+		return color.NRGBA{R: 0x28, G: 0x29, B: 0x2e, A: 0xff}
+	case theme.ColorNamePlaceHolder:
+		return color.NRGBA{R: 0xb2, G: 0xb2, B: 0xb2, A: 0xff}
 	}
 
 	return t.Theme.Color(name, theme.VariantDark)

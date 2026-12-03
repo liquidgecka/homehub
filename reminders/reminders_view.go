@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"image/color"
 	"log"
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -283,15 +284,13 @@ func (v *RemindersView) showAddReminderDialog() {
 	)
 	errorLabel.Hide()
 
-	form := &widget.Form{
-		Items: []*widget.FormItem{
-			widget.NewFormItem("Title", titleEntry),
-			widget.NewFormItem("Subtitle", subtitleEntry),
-			widget.NewFormItem("Time", timePicker),
-			widget.NewFormItem("Days", daysSelect),
-			widget.NewFormItem("Active", enabledCheck),
-		},
-	}
+	form := widget.NewForm(
+		widget.NewFormItem("Title", titleEntry),
+		widget.NewFormItem("Subtitle", subtitleEntry),
+		widget.NewFormItem("Time", timePicker),
+		widget.NewFormItem("Days", daysSelect),
+		widget.NewFormItem("Active", enabledCheck),
+	)
 
 	spacer := canvas.NewRectangle(color.Transparent)
 	spacer.SetMinSize(fyne.NewSize(460, 0))
@@ -344,26 +343,36 @@ func (v *RemindersView) showAddReminderDialog() {
 
 func (v *RemindersView) showEditReminderDialog(r database.Reminder) {
 	titleEntry := ui.NewKeyboardEntry(v.win)
+	titleEntry.SetPlaceHolder("e.g. Feed dogs lunch")
 	titleEntry.SetText(r.Title)
 	titleEntry.SetKeyboardTitle("Reminder Title")
 
 	subtitleEntry := ui.NewKeyboardEntry(v.win)
-	subtitleEntry.SetText(r.Subtitle)
 	subtitleEntry.SetPlaceHolder(
 		"Optional details (e.g. Daisy: 3 3/4 cups)",
 	)
+	subtitleEntry.SetText(r.Subtitle)
 	subtitleEntry.SetKeyboardTitle("Reminder Subtitle")
 
 	timePicker := ui.NewTimePicker(r.Time)
 
-	daysSelect := widget.NewSelect([]string{
+	daysOptions := []string{
 		"Everyday",
 		"Weekdays",
 		"Weekends",
 		"Mon,Wed,Fri",
 		"Tue,Thu",
-	}, nil)
-	daysSelect.SetSelected(r.Days)
+	}
+	trimmedDays := strings.TrimSpace(r.Days)
+	if trimmedDays != "" && !slices.Contains(daysOptions, trimmedDays) {
+		daysOptions = append(daysOptions, trimmedDays)
+	}
+	daysSelect := widget.NewSelect(daysOptions, nil)
+	if trimmedDays != "" {
+		daysSelect.SetSelected(trimmedDays)
+	} else {
+		daysSelect.SetSelected("Everyday")
+	}
 
 	enabledCheck := widget.NewCheck("Enabled", nil)
 	enabledCheck.Checked = r.Enabled
@@ -373,15 +382,13 @@ func (v *RemindersView) showEditReminderDialog(r database.Reminder) {
 	)
 	errorLabel.Hide()
 
-	form := &widget.Form{
-		Items: []*widget.FormItem{
-			widget.NewFormItem("Title", titleEntry),
-			widget.NewFormItem("Subtitle", subtitleEntry),
-			widget.NewFormItem("Time", timePicker),
-			widget.NewFormItem("Days", daysSelect),
-			widget.NewFormItem("Active", enabledCheck),
-		},
-	}
+	form := widget.NewForm(
+		widget.NewFormItem("Title", titleEntry),
+		widget.NewFormItem("Subtitle", subtitleEntry),
+		widget.NewFormItem("Time", timePicker),
+		widget.NewFormItem("Days", daysSelect),
+		widget.NewFormItem("Active", enabledCheck),
+	)
 
 	spacer := canvas.NewRectangle(color.Transparent)
 	spacer.SetMinSize(fyne.NewSize(460, 0))

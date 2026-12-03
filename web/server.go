@@ -16,6 +16,8 @@ package web
 
 import (
 	"archive/zip"
+	"bytes"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -43,6 +45,11 @@ import (
 	"github.com/liquidgecka/homehub/reminders"
 	"github.com/liquidgecka/homehub/shopping"
 )
+
+//go:embed web_templates/*.html
+var embeddedTemplates embed.FS
+
+const defaultWebTemplatesDir = "/usr/share/homehub/web_templates"
 
 // IndexTemplateData holds data for the main web dashboard page.
 type IndexTemplateData struct {
@@ -295,22 +302,77 @@ func csrfProtectionMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func handleIndex(w http.ResponseWriter, r *http.Request) {
-	lp := filepath.Join(
-		config.GetConfig().App.WebTemplatesDirectory,
-		"index.html",
-	)
-	tmpl, err := template.ParseFiles(lp)
+// renderWebTemplate parses and executes the named HTML template into a buffer
+// before writing to w. By default (when WebTemplatesDirectory is empty or set
+// to the standard package path /usr/share/homehub/web_templates), templates
+// are loaded from embeddedTemplates so in-place package upgrades on disk can
+// never mismatch the running binary's Go structs. Custom template directories
+// (such as test overrides) are honored when present on disk, falling back to
+// embeddedTemplates if the file is absent or fails execution.
+func renderWebTemplate(
+	w http.ResponseWriter,
+	name string,
+	funcs template.FuncMap,
+	data interface{},
+) {
+	dir := strings.TrimSpace(config.GetConfig().App.WebTemplatesDirectory)
+	if dir != "" && filepath.Clean(dir) != defaultWebTemplatesDir {
+		lp := filepath.Join(dir, name)
+		if _, statErr := os.Stat(lp); statErr == nil {
+			t := template.New(name)
+			if funcs != nil {
+				t = t.Funcs(funcs)
+			}
+			tmpl, err := t.ParseFiles(lp)
+			if err != nil {
+				log.Printf("Error parsing template %s: %v", lp, err)
+				http.Error(
+					w, "Error rendering page",
+					http.StatusInternalServerError,
+				)
+				return
+			}
+			var buf bytes.Buffer
+			if err := tmpl.Execute(&buf, data); err == nil {
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				_, _ = w.Write(buf.Bytes())
+				return
+			} else {
+				log.Printf(
+					"Error executing custom template %s (falling back "+
+						"to embedded): %v",
+					lp, err,
+				)
+			}
+		}
+	}
+
+	t := template.New(name)
+	if funcs != nil {
+		t = t.Funcs(funcs)
+	}
+	tmpl, err := t.ParseFS(embeddedTemplates, "web_templates/"+name)
 	if err != nil {
-		log.Printf("Error parsing index template: %v", err)
+		log.Printf("Error parsing embedded template %s: %v", name, err)
 		http.Error(w, "Error rendering page", http.StatusInternalServerError)
 		return
 	}
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, data); err != nil {
+		log.Printf("Error executing template %s: %v", name, err)
+		http.Error(w, "Error rendering page", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write(buf.Bytes())
+}
+
+func handleIndex(w http.ResponseWriter, r *http.Request) {
 	data := IndexTemplateData{
 		IsAway:      dpms.IsAway(),
 		IsDisplayOn: dpms.IsDisplayOn(),
 	}
-	tmpl.Execute(w, data)
+	renderWebTemplate(w, "index.html", nil, data)
 }
 
 func handleShopping(w http.ResponseWriter, r *http.Request) {
@@ -355,17 +417,7 @@ func handleShopping(w http.ResponseWriter, r *http.Request) {
 		data.ActiveStoreID = data.Stores[0].ID
 	}
 
-	lp := filepath.Join(
-		config.GetConfig().App.WebTemplatesDirectory,
-		"shopping.html",
-	)
-	tmpl, err := template.ParseFiles(lp)
-	if err != nil {
-		log.Printf("Error parsing template: %v", err)
-		http.Error(w, "Error rendering page", http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, data)
+	renderWebTemplate(w, "shopping.html", nil, data)
 }
 
 func handleAddShoppingItem(w http.ResponseWriter, r *http.Request) {
@@ -472,20 +524,10 @@ func handleLedger(w http.ResponseWriter, r *http.Request) {
 		data.ActiveAccountID = data.Accounts[0].ID
 	}
 
-	lp := filepath.Join(
-		config.GetConfig().App.WebTemplatesDirectory,
-		"ledger.html",
-	)
-	tmpl, err := template.New("ledger.html").Funcs(template.FuncMap{
+	renderWebTemplate(w, "ledger.html", template.FuncMap{
 		"formatBalance": ledger.FormatBalance,
 		"formatAmount":  ledger.FormatBalance,
-	}).ParseFiles(lp)
-	if err != nil {
-		log.Printf("Error parsing template: %v", err)
-		http.Error(w, "Error rendering page", http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, data)
+	}, data)
 }
 
 func handleAddLedger(w http.ResponseWriter, r *http.Request) {
@@ -591,17 +633,7 @@ func handleEditLedgerAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	lp := filepath.Join(
-		config.GetConfig().App.WebTemplatesDirectory,
-		"ledger_edit_account.html",
-	)
-	tmpl, err := template.ParseFiles(lp)
-	if err != nil {
-		log.Printf("Error parsing ledger_edit_account template: %v", err)
-		http.Error(w, "Error rendering page", http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, account)
+	renderWebTemplate(w, "ledger_edit_account.html", nil, account)
 }
 
 func handleDeleteLedgerAccount(w http.ResponseWriter, r *http.Request) {
@@ -676,17 +708,7 @@ func handleEditLedgerRecord(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	lp := filepath.Join(
-		config.GetConfig().App.WebTemplatesDirectory,
-		"ledger_edit_record.html",
-	)
-	tmpl, err := template.ParseFiles(lp)
-	if err != nil {
-		log.Printf("Error parsing ledger_edit_record template: %v", err)
-		http.Error(w, "Error rendering page", http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, record)
+	renderWebTemplate(w, "ledger_edit_record.html", nil, record)
 }
 
 func handleDeleteLedgerRecord(w http.ResponseWriter, r *http.Request) {
@@ -765,17 +787,6 @@ func handleEditShoppingItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	lp := filepath.Join(
-		config.GetConfig().App.WebTemplatesDirectory,
-		"shopping_edit_item.html",
-	)
-	tmpl, err := template.ParseFiles(lp)
-	if err != nil {
-		log.Printf("Error parsing shopping_edit_item template: %v", err)
-		http.Error(w, "Error rendering page", http.StatusInternalServerError)
-		return
-	}
-
 	// Prepare data for template, including list of stores for a dropdown
 	type EditStoreData struct {
 		ID   int
@@ -799,7 +810,7 @@ func handleEditShoppingItem(w http.ResponseWriter, r *http.Request) {
 		Stores: stores,
 	}
 
-	tmpl.Execute(w, data)
+	renderWebTemplate(w, "shopping_edit_item.html", nil, data)
 }
 
 func handleDeleteShoppingItem(w http.ResponseWriter, r *http.Request) {
@@ -1151,17 +1162,7 @@ func handlePhotos(w http.ResponseWriter, r *http.Request) {
 		Storage:        GetStorageInfo(localPhotosDir),
 	}
 
-	lp := filepath.Join(
-		config.GetConfig().App.WebTemplatesDirectory,
-		"photos.html",
-	)
-	tmpl, err := template.ParseFiles(lp)
-	if err != nil {
-		log.Printf("Error parsing photos template: %v", err)
-		http.Error(w, "Error rendering page", http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, data)
+	renderWebTemplate(w, "photos.html", nil, data)
 }
 
 // sanitizePhotoFilename validates that a filename does not contain path
@@ -1339,23 +1340,10 @@ func handlePhotoUpload(w http.ResponseWriter, r *http.Request) {
 	localPhotosDir := config.GetConfig().LocalPhotos.Directory
 
 	if r.Method == http.MethodGet {
-		lp := filepath.Join(
-			config.GetConfig().App.WebTemplatesDirectory,
-			"photos_upload.html",
-		)
-		tmpl, err := template.ParseFiles(lp)
-		if err != nil {
-			log.Printf("Error parsing photos_upload template: %v", err)
-			http.Error(
-				w, "Error rendering page",
-				http.StatusInternalServerError,
-			)
-			return
-		}
 		data := PhotoUploadTemplateData{
 			Storage: GetStorageInfo(localPhotosDir),
 		}
-		tmpl.Execute(w, data)
+		renderWebTemplate(w, "photos_upload.html", nil, data)
 		return
 	}
 
@@ -1791,17 +1779,7 @@ func handleReminders(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := RemindersTemplateData{Reminders: rems}
-	lp := filepath.Join(
-		config.GetConfig().App.WebTemplatesDirectory,
-		"reminders.html",
-	)
-	tmpl, err := template.ParseFiles(lp)
-	if err != nil {
-		log.Printf("Error parsing template: %v", err)
-		http.Error(w, "Error rendering page", http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, data)
+	renderWebTemplate(w, "reminders.html", nil, data)
 }
 
 func handleAddReminderWeb(w http.ResponseWriter, r *http.Request) {
@@ -1926,20 +1904,7 @@ func handleEditReminderWeb(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method == http.MethodGet {
-		lp := filepath.Join(
-			config.GetConfig().App.WebTemplatesDirectory,
-			"reminders_edit.html",
-		)
-		tmpl, err := template.ParseFiles(lp)
-		if err != nil {
-			log.Printf("Error parsing template: %v", err)
-			http.Error(
-				w, "Error rendering page",
-				http.StatusInternalServerError,
-			)
-			return
-		}
-		tmpl.Execute(w, rem)
+		renderWebTemplate(w, "reminders_edit.html", nil, rem)
 		return
 	}
 
@@ -2048,17 +2013,7 @@ func handleCelebrations(w http.ResponseWriter, r *http.Request) {
 		StatusType:    r.URL.Query().Get("type"),
 	}
 
-	lp := filepath.Join(
-		config.GetConfig().App.WebTemplatesDirectory,
-		"celebrations.html",
-	)
-	tmpl, err := template.ParseFiles(lp)
-	if err != nil {
-		log.Printf("Error parsing celebrations template: %v", err)
-		http.Error(w, "Error rendering page", http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, data)
+	renderWebTemplate(w, "celebrations.html", nil, data)
 }
 
 func handleAddCelebrationWeb(w http.ResponseWriter, r *http.Request) {
@@ -2145,20 +2100,7 @@ func handleEditCelebrationWeb(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method == http.MethodGet {
-		lp := filepath.Join(
-			config.GetConfig().App.WebTemplatesDirectory,
-			"celebrations_edit.html",
-		)
-		tmpl, err := template.ParseFiles(lp)
-		if err != nil {
-			log.Printf("Error parsing celebrations_edit template: %v", err)
-			http.Error(
-				w, "Error rendering page",
-				http.StatusInternalServerError,
-			)
-			return
-		}
-		tmpl.Execute(w, celeb)
+		renderWebTemplate(w, "celebrations_edit.html", nil, celeb)
 		return
 	}
 
@@ -2330,19 +2272,7 @@ func handleBackups(w http.ResponseWriter, r *http.Request) {
 		StatusType:         r.URL.Query().Get("type"),
 	}
 
-	lp := filepath.Join(cfg.App.WebTemplatesDirectory, "backups.html")
-	tmpl, err := template.ParseFiles(lp)
-	if err != nil {
-		log.Printf("Error parsing backups template: %v", err)
-		http.Error(
-			w, "Error rendering page",
-			http.StatusInternalServerError,
-		)
-		return
-	}
-	if err := tmpl.Execute(w, data); err != nil {
-		log.Printf("Error executing backups template: %v", err)
-	}
+	renderWebTemplate(w, "backups.html", nil, data)
 }
 
 func handleCreateBackup(w http.ResponseWriter, r *http.Request) {

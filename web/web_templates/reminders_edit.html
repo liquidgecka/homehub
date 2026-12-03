@@ -251,6 +251,9 @@
                         <option value="Weekends" {{if eq .Days "Weekends"}}selected{{end}}>Weekends</option>
                         <option value="Mon,Wed,Fri" {{if eq .Days "Mon,Wed,Fri"}}selected{{end}}>Mon, Wed, Fri</option>
                         <option value="Tue,Thu" {{if eq .Days "Tue,Thu"}}selected{{end}}>Tue, Thu</option>
+                        {{if and .Days (ne .Days "Everyday") (ne .Days "Weekdays") (ne .Days "Weekends") (ne .Days "Mon,Wed,Fri") (ne .Days "Tue,Thu")}}
+                        <option value="{{.Days}}" selected>{{.Days}}</option>
+                        {{end}}
                     </select>
                 </div>
 
