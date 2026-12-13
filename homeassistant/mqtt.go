@@ -506,11 +506,20 @@ func StartMQTTDiscovery(
 	}
 
 	bridge := NewMQTTBridge(mqttCfg, hooks)
-	brokerURL := fmt.Sprintf("tcp://%s:%d", mqttCfg.Host, mqttCfg.Port)
+	tlsOpts := mqttCfg.TLSOptions()
+	brokerURL := config.MQTTBrokerURL(
+		mqttCfg.Host, mqttCfg.Port, tlsOpts.IsEnabled(),
+	)
 	log.Printf("HA MQTT: Initializing discovery client for %s", brokerURL)
 
 	opts := mqtt.NewClientOptions()
 	opts.AddBroker(brokerURL)
+	if tlsCfg, err := tlsOpts.BuildTLSConfig(); err != nil {
+		log.Printf("HA MQTT: Invalid TLS configuration: %v", err)
+		return
+	} else if tlsCfg != nil {
+		opts.SetTLSConfig(tlsCfg)
+	}
 	opts.SetClientID(bridge.deviceID() + "-ha")
 	opts.SetUsername(mqttCfg.Username)
 	opts.SetPassword(mqttCfg.Password)

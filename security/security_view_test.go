@@ -16,12 +16,16 @@ package security
 
 import (
 	"bytes"
+	"encoding/pem"
 	"image"
 	"image/color"
 	"image/jpeg"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -244,5 +248,101 @@ func TestTappableAndMin(t *testing.T) {
 	tap.TappedSecondary(&fyne.PointEvent{})
 	if tap.Cursor() != desktop.PointerCursor {
 		t.Errorf("expected PointerCursor, got %v", tap.Cursor())
+	}
+}
+
+func TestFrigateCamera_HTTPS(t *testing.T) {
+	test.NewApp()
+	win := test.NewWindow(widget.NewLabel("Frigate HTTPS Test"))
+	defer win.Close()
+
+	jpegData := createTestJPEGBytes()
+	var gotAuth atomic.Value
+	srv := httptest.NewTLSServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasSuffix(r.URL.Path, "/api/login") {
+				http.SetCookie(w, &http.Cookie{
+					Name:  "frigate_token",
+					Value: "tls-frigate-tok",
+				})
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			gotAuth.Store(r.Header.Get("Authorization"))
+			w.Header().Set("Content-Type", "image/jpeg")
+			_, _ = w.Write(jpegData)
+		},
+	))
+	defer srv.Close()
+
+	// Default camera without custom CA should reject self-signed TLS cert.
+	defaultCam := &frigateCamera{
+		CameraConfig: &config.CameraConfig{
+			Name:     "TLS Cam",
+			Type:     "frigate",
+			URL:      srv.URL + "/api/front_door/latest.jpg",
+			Username: "user",
+			Password: "pass",
+		},
+	}
+	if err := defaultCam.login(); err == nil {
+		t.Fatal("expected default camera login to fail against self-signed TLS")
+	}
+
+	// Write test server's certificate as a custom CA PEM file.
+	caPath := filepath.Join(t.TempDir(), "frigate-ca.pem")
+	caPEM := pem.EncodeToMemory(&pem.Block{
+		Type:  "CERTIFICATE",
+		Bytes: srv.Certificate().Raw,
+	})
+	if err := os.WriteFile(caPath, caPEM, 0600); err != nil {
+		t.Fatalf("failed to write CA cert: %v", err)
+	}
+
+	// Custom CA succeeds for both login and image fetch over HTTPS.
+	config.SetMockConfig(config.Config{
+		Security: config.SecurityConfig{
+			Camera: []config.CameraConfig{
+				{
+					Name:      "TLS Cam",
+					Type:      "frigate",
+					URL:       srv.URL + "/api/front_door/latest.jpg",
+					Refresh:   "50ms",
+					Username:  "user",
+					Password:  "pass",
+					TLSCACert: caPath,
+				},
+			},
+		},
+	})
+
+	secView := New(win)
+	defer secView.Stop()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if v, ok := gotAuth.Load().(string); ok &&
+			v == "Bearer tls-frigate-tok" {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if v, _ := gotAuth.Load().(string); v != "Bearer tls-frigate-tok" {
+		t.Fatalf("expected authenticated HTTPS image fetch, got auth %q", v)
+	}
+
+	// InsecureSkipVerify also succeeds for login.
+	skipCam := &frigateCamera{
+		CameraConfig: &config.CameraConfig{
+			Name:                  "Skip Verify Cam",
+			Type:                  "frigate",
+			URL:                   srv.URL + "/api/front_door/latest.jpg",
+			Username:              "user",
+			Password:              "pass",
+			TLSInsecureSkipVerify: true,
+		},
+	}
+	if err := skipCam.login(); err != nil {
+		t.Fatalf("expected InsecureSkipVerify login to succeed, got: %v", err)
 	}
 }

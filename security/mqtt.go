@@ -17,7 +17,6 @@ package security
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log"
 	"time"
 
@@ -139,13 +138,18 @@ func StartMqttListener(ctx context.Context) {
 		return
 	}
 
-	log.Printf(
-		"Initializing MQTT client for broker: %s:%d",
-		cfg.Host, cfg.Port,
-	)
+	tlsOpts := cfg.TLSOptions()
+	brokerURL := config.MQTTBrokerURL(cfg.Host, cfg.Port, tlsOpts.IsEnabled())
+	log.Printf("Initializing MQTT client for broker: %s", brokerURL)
 
 	opts := mqtt.NewClientOptions()
-	opts.AddBroker(fmt.Sprintf("tcp://%s:%d", cfg.Host, cfg.Port))
+	opts.AddBroker(brokerURL)
+	if tlsCfg, err := tlsOpts.BuildTLSConfig(); err != nil {
+		log.Printf("Invalid Frigate MQTT TLS configuration: %v", err)
+		return
+	} else if tlsCfg != nil {
+		opts.SetTLSConfig(tlsCfg)
+	}
 	opts.SetClientID("homehub-client")
 	opts.SetUsername(cfg.Username)
 	opts.SetPassword(cfg.Password)

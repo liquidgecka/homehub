@@ -82,10 +82,24 @@ type Config struct {
 
 // HomeAssistantConfig holds Home Assistant integration settings.
 type HomeAssistantConfig struct {
-	URL      string                    `toml:"url"`
-	Token    string                    `toml:"token"`
-	Entities []HomeAssistantEntitySpec `toml:"entity"`
-	MQTT     HomeAssistantMQTTConfig   `toml:"mqtt"`
+	URL                   string                    `toml:"url"`
+	Token                 string                    `toml:"token"`
+	TLSInsecureSkipVerify bool                      `toml:"tls_insecure_skip_verify"`
+	TLSCACert             string                    `toml:"tls_ca_cert"`
+	TLSClientCert         string                    `toml:"tls_client_cert"`
+	TLSClientKey          string                    `toml:"tls_client_key"`
+	Entities              []HomeAssistantEntitySpec `toml:"entity"`
+	MQTT                  HomeAssistantMQTTConfig   `toml:"mqtt"`
+}
+
+// TLSOptions returns the TLS settings for Home Assistant REST/WebSocket calls.
+func (c HomeAssistantConfig) TLSOptions() TLSOptions {
+	return TLSOptions{
+		InsecureSkipVerify: c.TLSInsecureSkipVerify,
+		CACert:             c.TLSCACert,
+		ClientCert:         c.TLSClientCert,
+		ClientKey:          c.TLSClientKey,
+	}
 }
 
 // HomeAssistantEntitySpec configures a Home Assistant entity tile on the
@@ -98,15 +112,31 @@ type HomeAssistantEntitySpec struct {
 
 // HomeAssistantMQTTConfig holds MQTT Discovery settings for Home Assistant.
 type HomeAssistantMQTTConfig struct {
-	Enabled         bool   `toml:"enabled"`
-	Host            string `toml:"host"`
-	Port            int    `toml:"port"`
-	Username        string `toml:"username"`
-	Password        string `toml:"password"`
-	DiscoveryPrefix string `toml:"discovery_prefix"`
-	TopicPrefix     string `toml:"topic_prefix"`
-	DeviceID        string `toml:"device_id"`
-	DeviceName      string `toml:"device_name"`
+	Enabled               bool   `toml:"enabled"`
+	Host                  string `toml:"host"`
+	Port                  int    `toml:"port"`
+	Username              string `toml:"username"`
+	Password              string `toml:"password"`
+	TLS                   bool   `toml:"tls"`
+	TLSInsecureSkipVerify bool   `toml:"tls_insecure_skip_verify"`
+	TLSCACert             string `toml:"tls_ca_cert"`
+	TLSClientCert         string `toml:"tls_client_cert"`
+	TLSClientKey          string `toml:"tls_client_key"`
+	DiscoveryPrefix       string `toml:"discovery_prefix"`
+	TopicPrefix           string `toml:"topic_prefix"`
+	DeviceID              string `toml:"device_id"`
+	DeviceName            string `toml:"device_name"`
+}
+
+// TLSOptions returns the TLS settings for the Home Assistant MQTT client.
+func (c HomeAssistantMQTTConfig) TLSOptions() TLSOptions {
+	return TLSOptions{
+		Enabled:            c.TLS,
+		InsecureSkipVerify: c.TLSInsecureSkipVerify,
+		CACert:             c.TLSCACert,
+		ClientCert:         c.TLSClientCert,
+		ClientKey:          c.TLSClientKey,
+	}
 }
 
 // AppConfig holds general application settings.
@@ -189,22 +219,52 @@ type SecurityConfig struct {
 	FrigateMQTT FrigateMqttConfig `toml:"frigate_mqtt"`
 }
 
-// MqttConfig holds MQTT broker details.
+// FrigateMqttConfig holds MQTT broker details.
 type FrigateMqttConfig struct {
-	Host     string `toml:"host"`
-	Port     int    `toml:"port"`
-	Username string `toml:"username"`
-	Password string `toml:"password"`
+	Host                  string `toml:"host"`
+	Port                  int    `toml:"port"`
+	Username              string `toml:"username"`
+	Password              string `toml:"password"`
+	TLS                   bool   `toml:"tls"`
+	TLSInsecureSkipVerify bool   `toml:"tls_insecure_skip_verify"`
+	TLSCACert             string `toml:"tls_ca_cert"`
+	TLSClientCert         string `toml:"tls_client_cert"`
+	TLSClientKey          string `toml:"tls_client_key"`
+}
+
+// TLSOptions returns the TLS settings for the Frigate MQTT listener.
+func (c FrigateMqttConfig) TLSOptions() TLSOptions {
+	return TLSOptions{
+		Enabled:            c.TLS,
+		InsecureSkipVerify: c.TLSInsecureSkipVerify,
+		CACert:             c.TLSCACert,
+		ClientCert:         c.TLSClientCert,
+		ClientKey:          c.TLSClientKey,
+	}
 }
 
 // CameraConfig holds the configuration for a single camera.
 type CameraConfig struct {
-	Name     string `toml:"name"`
-	Type     string `toml:"type"`
-	URL      string `toml:"url"`
-	Refresh  string `toml:"refresh"`
-	Username string `toml:"username"`
-	Password string `toml:"password"`
+	Name                  string `toml:"name"`
+	Type                  string `toml:"type"`
+	URL                   string `toml:"url"`
+	Refresh               string `toml:"refresh"`
+	Username              string `toml:"username"`
+	Password              string `toml:"password"`
+	TLSInsecureSkipVerify bool   `toml:"tls_insecure_skip_verify"`
+	TLSCACert             string `toml:"tls_ca_cert"`
+	TLSClientCert         string `toml:"tls_client_cert"`
+	TLSClientKey          string `toml:"tls_client_key"`
+}
+
+// TLSOptions returns the TLS settings for HTTPS camera requests.
+func (c CameraConfig) TLSOptions() TLSOptions {
+	return TLSOptions{
+		InsecureSkipVerify: c.TLSInsecureSkipVerify,
+		CACert:             c.TLSCACert,
+		ClientCert:         c.TLSClientCert,
+		ClientKey:          c.TLSClientKey,
+	}
 }
 
 // LoggingConfig holds settings for log file output and auto-rotation.
@@ -439,10 +499,29 @@ func (c *Config) ResolveHomeAssistantMQTT() HomeAssistantMQTTConfig {
 			if res.Password == "" {
 				res.Password = c.Security.FrigateMQTT.Password
 			}
+			if !res.TLS {
+				res.TLS = c.Security.FrigateMQTT.TLS
+			}
+			if !res.TLSInsecureSkipVerify {
+				res.TLSInsecureSkipVerify = c.Security.FrigateMQTT.TLSInsecureSkipVerify
+			}
+			if res.TLSCACert == "" {
+				res.TLSCACert = c.Security.FrigateMQTT.TLSCACert
+			}
+			if res.TLSClientCert == "" {
+				res.TLSClientCert = c.Security.FrigateMQTT.TLSClientCert
+			}
+			if res.TLSClientKey == "" {
+				res.TLSClientKey = c.Security.FrigateMQTT.TLSClientKey
+			}
 		}
 	}
 	if res.Port == 0 {
-		res.Port = 1883
+		if res.TLSOptions().IsEnabled() {
+			res.Port = 8883
+		} else {
+			res.Port = 1883
+		}
 	}
 	if res.DiscoveryPrefix == "" {
 		res.DiscoveryPrefix = "homeassistant"
@@ -513,6 +592,22 @@ func ValidateConfig() error {
 			"homeassistant.token must be configured when " +
 				"homeassistant.url is set",
 		)
+	}
+
+	if _, err := config.HomeAssistant.TLSOptions().BuildTLSConfig(); err != nil {
+		return fmt.Errorf("homeassistant TLS config error: %w", err)
+	}
+	if _, err := config.Security.FrigateMQTT.TLSOptions().BuildTLSConfig(); err != nil {
+		return fmt.Errorf("security.frigate_mqtt TLS config error: %w", err)
+	}
+	if _, err := config.ResolveHomeAssistantMQTT().TLSOptions().BuildTLSConfig(); err != nil {
+		return fmt.Errorf("homeassistant.mqtt TLS config error: %w", err)
+	}
+	for _, cam := range config.Security.Camera {
+		if _, err := cam.TLSOptions().BuildTLSConfig(); err != nil {
+			return fmt.Errorf("security.camera %q TLS config error: %w",
+				cam.Name, err)
+		}
 	}
 
 	return nil

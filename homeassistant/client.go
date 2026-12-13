@@ -17,6 +17,7 @@ package homeassistant
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -27,6 +28,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/liquidgecka/homehub/config"
 )
 
 // EntityState represents a Home Assistant entity state snapshot.
@@ -106,16 +108,41 @@ type Client struct {
 	baseURL    string
 	token      string
 	httpClient *http.Client
+	wsDialer   *websocket.Dialer
 }
 
-// NewClient constructs a Home Assistant API client.
+// NewClient constructs a Home Assistant API client with default TLS settings.
 func NewClient(baseURL, token string) *Client {
+	return newClient(baseURL, token, nil)
+}
+
+// NewClientWithTLS constructs a Home Assistant API client configured with the
+// provided TLS options for HTTPS and WSS connections.
+func NewClientWithTLS(
+	baseURL, token string, tlsOpts config.TLSOptions,
+) (*Client, error) {
+	tlsCfg, err := tlsOpts.BuildTLSConfig()
+	if err != nil {
+		return nil, err
+	}
+	return newClient(baseURL, token, tlsCfg), nil
+}
+
+func newClient(baseURL, token string, tlsCfg *tls.Config) *Client {
+	httpClient := config.BuildHTTPClient(tlsCfg, 10*time.Second)
+	wsDialer := websocket.DefaultDialer
+
+	if tlsCfg != nil {
+		dialerCopy := *websocket.DefaultDialer
+		dialerCopy.TLSClientConfig = tlsCfg
+		wsDialer = &dialerCopy
+	}
+
 	return &Client{
-		baseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),
-		token:   strings.TrimSpace(token),
-		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
-		},
+		baseURL:    strings.TrimRight(strings.TrimSpace(baseURL), "/"),
+		token:      strings.TrimSpace(token),
+		httpClient: httpClient,
+		wsDialer:   wsDialer,
 	}
 }
 
@@ -317,7 +344,11 @@ func (c *Client) subscribeOnce(
 	onChange func(EntityState),
 	onStatus func(connected bool),
 ) error {
-	conn, _, err := websocket.DefaultDialer.DialContext(ctx, wsURL, nil)
+	dialer := c.wsDialer
+	if dialer == nil {
+		dialer = websocket.DefaultDialer
+	}
+	conn, _, err := dialer.DialContext(ctx, wsURL, nil)
 	if err != nil {
 		return err
 	}

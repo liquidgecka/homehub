@@ -17,13 +17,17 @@ package homeassistant
 import (
 	"context"
 	"encoding/json"
+	"encoding/pem"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/liquidgecka/homehub/config"
 )
 
 func TestEntityStateHelpers(t *testing.T) {
@@ -388,5 +392,130 @@ func TestClientErrorsAndDomains(t *testing.T) {
 		ctx, wsURL, map[string]bool{}, nil, nil,
 	); err == nil {
 		t.Error("expected subscribeOnce to fail on auth_invalid")
+	}
+}
+
+func TestClientTLS(t *testing.T) {
+	upgrader := websocket.Upgrader{
+		CheckOrigin: func(r *http.Request) bool { return true },
+	}
+
+	srv := httptest.NewTLSServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/api/websocket" {
+				conn, err := upgrader.Upgrade(w, r, nil)
+				if err != nil {
+					return
+				}
+				defer conn.Close()
+				_ = conn.WriteJSON(map[string]string{"type": "auth_required"})
+				var auth struct {
+					AccessToken string `json:"access_token"`
+				}
+				if err := conn.ReadJSON(&auth); err != nil ||
+					auth.AccessToken != "tls-token" {
+					_ = conn.WriteJSON(map[string]string{"type": "auth_invalid"})
+					return
+				}
+				_ = conn.WriteJSON(map[string]string{"type": "auth_ok"})
+				var sub map[string]interface{}
+				if err := conn.ReadJSON(&sub); err != nil {
+					return
+				}
+				_ = conn.WriteJSON(map[string]interface{}{
+					"type": "event",
+					"event": map[string]interface{}{
+						"event_type": "state_changed",
+						"data": map[string]interface{}{
+							"new_state": map[string]interface{}{
+								"entity_id": "light.porch",
+								"state":     "on",
+							},
+						},
+					},
+				})
+				time.Sleep(150 * time.Millisecond)
+				return
+			}
+			if r.URL.Path == "/api/states" {
+				_ = json.NewEncoder(w).Encode([]EntityState{
+					{EntityID: "light.porch", State: "off"},
+				})
+				return
+			}
+			w.WriteHeader(http.StatusNotFound)
+		},
+	))
+	defer srv.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// Default client without custom CA should reject self-signed TLS cert.
+	defaultClient := NewClient(srv.URL, "tls-token")
+	if _, err := defaultClient.GetStates(ctx); err == nil {
+		t.Fatal("expected default client to fail against self-signed TLS")
+	}
+
+	// Write test server's certificate as a custom CA PEM file.
+	caPath := filepath.Join(t.TempDir(), "ha-ca.pem")
+	caPEM := pem.EncodeToMemory(&pem.Block{
+		Type:  "CERTIFICATE",
+		Bytes: srv.Certificate().Raw,
+	})
+	if err := os.WriteFile(caPath, caPEM, 0600); err != nil {
+		t.Fatalf("failed to write CA cert: %v", err)
+	}
+
+	// Client with custom CA succeeds for both HTTPS REST and WSS WebSocket.
+	caClient, err := NewClientWithTLS(srv.URL, "tls-token", config.TLSOptions{
+		CACert: caPath,
+	})
+	if err != nil {
+		t.Fatalf("NewClientWithTLS failed: %v", err)
+	}
+	states, err := caClient.GetStates(ctx)
+	if err != nil {
+		t.Fatalf("GetStates with custom CA failed: %v", err)
+	}
+	if states["light.porch"].State != "off" {
+		t.Errorf("unexpected state: %+v", states["light.porch"])
+	}
+
+	wsURL, err := websocketURL(srv.URL)
+	if err != nil {
+		t.Fatalf("websocketURL failed: %v", err)
+	}
+	gotCh := make(chan EntityState, 1)
+	_ = caClient.subscribeOnce(
+		ctx,
+		wsURL,
+		map[string]bool{"light.porch": true},
+		func(st EntityState) {
+			select {
+			case gotCh <- st:
+			default:
+			}
+		},
+		nil,
+	)
+	select {
+	case st := <-gotCh:
+		if st.EntityID != "light.porch" || st.State != "on" {
+			t.Errorf("unexpected WS event: %+v", st)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for WSS state_changed event")
+	}
+
+	// Client with InsecureSkipVerify also succeeds.
+	skipClient, err := NewClientWithTLS(srv.URL, "tls-token", config.TLSOptions{
+		InsecureSkipVerify: true,
+	})
+	if err != nil {
+		t.Fatalf("NewClientWithTLS(skip) failed: %v", err)
+	}
+	if _, err := skipClient.GetStates(ctx); err != nil {
+		t.Fatalf("GetStates with InsecureSkipVerify failed: %v", err)
 	}
 }

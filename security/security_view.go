@@ -42,6 +42,13 @@ type frigateCamera struct {
 	token string
 }
 
+func (f *frigateCamera) httpClient(timeout time.Duration) (*http.Client, error) {
+	if f.CameraConfig == nil {
+		return &http.Client{Timeout: timeout}, nil
+	}
+	return f.CameraConfig.TLSOptions().NewHTTPClient(timeout)
+}
+
 func (f *frigateCamera) login() error {
 	u, err := url.Parse(f.URL)
 	if err != nil {
@@ -57,7 +64,10 @@ func (f *frigateCamera) login() error {
 		return err
 	}
 
-	client := &http.Client{Timeout: 5 * time.Second}
+	client, err := f.httpClient(5 * time.Second)
+	if err != nil {
+		return err
+	}
 	resp, err := client.Post(loginURL, "application/json", bytes.NewReader(body))
 	if err != nil {
 		return err
@@ -196,8 +206,13 @@ func (s *securityView) fetchImage(
 		}
 	}()
 
-	client := &http.Client{
-		Timeout: 10 * time.Second,
+	client, err := camera.httpClient(10 * time.Second)
+	if err != nil {
+		log.Printf(
+			"Invalid TLS configuration for camera %s: %v",
+			camera.Name, err,
+		)
+		return
 	}
 	backoff := 100 * time.Millisecond
 	const maxBackoff = 1 * time.Second

@@ -287,7 +287,11 @@ func colorsForEntityState(st EntityState) (
 func CreateSmartHomeView(
 	parentCtx context.Context, cfg config.HomeAssistantConfig,
 ) (fyne.CanvasObject, func()) {
-	client := NewClient(cfg.URL, cfg.Token)
+	client, err := NewClientWithTLS(cfg.URL, cfg.Token, cfg.TLSOptions())
+	if err != nil {
+		log.Printf("HA: Invalid TLS configuration: %v", err)
+		client = NewClient(cfg.URL, cfg.Token)
+	}
 	return createSmartHomeViewWithClient(parentCtx, client, cfg.Entities)
 }
 
