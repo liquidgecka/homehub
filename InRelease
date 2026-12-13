@@ -8,37 +8,37 @@ Codename: stable
 Architectures: amd64 arm64 armhf
 Components: main
 Description: Static APT Repository for HomeHub
-Date: Fri, 04 Dec 2026 06:17:08 +0000
+Date: Sun, 13 Dec 2026 06:11:29 +0000
 MD5Sum:
- dd1772e0994de5dc091e071e696b0fca            33300 Packages
- b9cd7db37ad20b0433b908dbe03babc3             5292 Packages.gz
- 57bbde09be4506701a40fa6a7bbb7635              208 Release
+ 03277a3a28443104a2a1f7f55f17cdeb            34040 Packages
+ 2febe82e8a9f62347f77a00769b30cb3             5399 Packages.gz
+ 8260d6b463708cdb5ed001e8c73cbf25              208 Release
 SHA1:
- f68baf85f971f4c728c39bcd7fd6a57a8d14eb8b            33300 Packages
- 3ab6d2df7c4b6f44b0621b84faa6ace887e35ff4             5292 Packages.gz
- 200ff75dd1536dea303b89bc0d6b61da67cf04b9              208 Release
+ 3b67f14bc81d112d6b2805910f1bb6d422713f34            34040 Packages
+ e954f120065f006743c6ada846e3627a99a4c9d0             5399 Packages.gz
+ 130c3f33801dca5016a41d05d388b2f910c78cb6              208 Release
 SHA256:
- 93608b89b4b6dfeda1e3a452ddaadba61406c92ab5954c494b6a363ec7b63419            33300 Packages
- 3491dc4e0687877c937ce605cef53e181dd34e8d7382af5fc7218cde495dc290             5292 Packages.gz
- 371dc635e0557172d9ed067d33f833dfaf2ede668c277888d9d936d31bac3c1e              208 Release
+ 785a6e851f2aa8ff1aee56016dddf1e6885aff80a564148d55ca4cf65e086199            34040 Packages
+ 9bddefafd761798d42cbd309cac5d246e95a99ef2cff825979d03814b1921edb             5399 Packages.gz
+ 56c6eab0377a3404c014ddab9843d32d878d99d448ba260c723bb644cde4ff42              208 Release
 SHA512:
- 79fa7fe3760d4a092c269d7d4d1dd3f195f879843929ad4b7999fd8513516493d9e85eb409a78df81c6c696f20856d9c78ea3e374ac146471f0a0b95eb0bfb10            33300 Packages
- bf57c63f445a8c2215c74fc3cf1218352af90bdc46d8675c83fd1ad753530cd37f79671a7635acc1ca308c00ee7aff2fb30390427e0a07f7af19c6d47c12319e             5292 Packages.gz
- c0883dc7e5314083202f3cf233c1f9d4317f5d60f34f8b09ae043d6fa6c5607d29366b9b24c3c74154861bc3bc82be76f22eb07c31363fc3d07eb0eba1f5a09a              208 Release
+ 986ec562b175aeddb775419bbd6bdcfee1b26ac937016bba2cd56f6af5483538fb9a68157168441c2ada18ab84e5bdc41834c21db6cb14792a3f94a98d1f1f3a            34040 Packages
+ 701b1542e96181dec421ceef3f001029569fbd893209627c573bbbe4da516083623e80c6071dd173723f20a64d8e72b95a2b6411d49d10d5f3f22bc60c89c861             5399 Packages.gz
+ 43430b2f22c7e9f8cf3677955e1066256f2e77edaca4a5f8d75765476a7d1f31f231a3920fcc669c3e14a6bd61bcbcf68f9ae01159325afe0c68362b615dc8ac              208 Release
 -----BEGIN PGP SIGNATURE-----
 
-iQJEBAEBCgAuFiEE/hcNbWJj1wiC7wazPX6F8um5cEYFAmsSWuQQHHVidW50dUBn
-ZWNrYS51cwAKCRA9foXy6blwRlW7D/9IeiEZPHM2+/+iA9SVTaBhlS/uTC3kmc3B
-0QuNm4I+CR4czxRQH0n8gf2xaJ7PGa6X95Ggquhn/uUpe1sWcdYwGhgL6o5WDIjr
-35USZn8JddE9qUiFuB3uZNGU8Yu8GxhyHmlGYti8CcRHyih/lvOwjyeghK2tHhy8
-nanbBdnu4kgCHQyWEZ5JfRicVAVwZhx+20tKqc233yjciBYvDd+wyVkzcf3BsnQa
-OwdJfpO0lXwiwvGHS0v8mO82xZswsi+Zn2f+k+vELxFvZ1c1hVBH47U6B2NM392F
-+iBTulYjOG30rTaO258jqloWpGW4hwBn4WBpK65YVCXf4mKU3QS+hIy/Mh9pn2xQ
-1MGoLyjIHWWt/7OMaZF75qvlVGJoXXMHhlX6LdYtdmt9FnZa5wN2wavPjxrKO3sI
-OfJ1Q8U1n06HdjlijBb//CkS/tBC+RHiu3TfAjhlixmawtuOeF5WjupbGk9EwENO
-oVmfTfLAK0892NUIBb7X6UEHluSizSM5Nk5kGx+5mLc8wRR4I/apNuZd1xsYXbdp
-aGyNII70O+C8zSJGvdqTaOy4OfwiwINmiq8hDg1xaYkCb5L2+aNpppV5Wl4tPT2A
-YNMAALj/zXWro1v4W8WpCJ/Dc6FoSwzhixu/Hzn93NJbvzDv6Psb69FShInRhEE8
-RpdBa0Q2jg==
-=prRE
+iQJEBAEBCgAuFiEE/hcNbWJj1wiC7wazPX6F8um5cEYFAmseNxEQHHVidW50dUBn
+ZWNrYS51cwAKCRA9foXy6blwRj3tD/0URgL2Ju8FzTO5mo5a6xtDOiJU7iNTRher
+wLYn/Y5cupQtQktI/Z9dys1GkOULyyPmiAJsXBZnKFZvrZNVZuvntLDb8xU7svOT
+yzjpXPlvZb5WeYM/jFFJbPPYEwsLqid77EvN1QJTfvv8P+YgACac8rz4ilEx1XcZ
+EruEJXrn9h7FyecWPZ8i2VVy8TIrQ5vejc652TmHARVtfpHEyJFtYR9BzDm9ufha
+Fkdg/NJ8l4BvZ4kI2hRsms2N/ZGACmkRI2O8QfDFPm/mzPh+x//jJRgau/UKQ9p8
+2Lv8ALwxXAVKr1SpTCew6GG+ChHgP7xlJE1wOZbvAyvukAAHCPLQg1d1fI6rHno6
+lwOX5L9ucD/J5KPcpsvG8NucXfKhzTSLGxrdclT9teKgjhBp0Uu8RJOFGUg7njuA
+qAotT2phQ1eH4A7DVWY3S7rQ1D4WDlZ25y/FrSGhL7rH1AHkhUplGALK5wvAfbYA
+zLaDK3kEawYeK9QvvDYTqAx0Ggqz7prES1zeGo6Z1wel6a7clUUTj7ICKXT7uCgk
+grR5cwQBclbayVQhbQu1Anvn6mDmkl5AL+Zh+ba/6I94DB7gfm8XLHFQK3e8ac4O
+ZRmN1BmNygUn0QLkW8AG9WSX8NP0BhqK/MdMOep4TRwavdz/PL4fuGZ4TThvbiKg
+ZZIs94udig==
+=pL6E
 -----END PGP SIGNATURE-----
