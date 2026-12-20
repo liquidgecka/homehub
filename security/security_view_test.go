@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
@@ -344,5 +345,107 @@ func TestFrigateCamera_HTTPS(t *testing.T) {
 	}
 	if err := skipCam.login(); err != nil {
 		t.Fatalf("expected InsecureSkipVerify login to succeed, got: %v", err)
+	}
+}
+
+func TestCreateCameraView_ScaleModeFastest(t *testing.T) {
+	test.NewApp()
+	win := test.NewWindow(widget.NewLabel("ScaleMode Test"))
+	defer win.Close()
+
+	s := &securityView{win: win}
+	cam := &frigateCamera{
+		CameraConfig: &config.CameraConfig{Name: "Driveway"},
+	}
+	img, _, stop := s.createCameraView(cam)
+	close(stop)
+
+	if img.ScaleMode != canvas.ImageScaleFastest {
+		t.Fatalf(
+			"expected ImageScaleFastest (%v), got %v",
+			canvas.ImageScaleFastest, img.ScaleMode,
+		)
+	}
+}
+
+func TestSleepOrStop(t *testing.T) {
+	stop := make(chan struct{})
+	if !sleepOrStop(stop, 5*time.Millisecond) {
+		t.Fatal("expected sleepOrStop to return true when timer expires")
+	}
+
+	close(stop)
+	start := time.Now()
+	if sleepOrStop(stop, 5*time.Second) {
+		t.Fatal("expected sleepOrStop to return false when stop is closed")
+	}
+	if time.Since(start) > 500*time.Millisecond {
+		t.Fatal("expected sleepOrStop to return immediately on closed stop")
+	}
+}
+
+func TestFetchImage_TokenRefreshNoDeadlock(t *testing.T) {
+	test.NewApp()
+	win := test.NewWindow(widget.NewLabel("Refresh Test"))
+	defer win.Close()
+
+	jpegData := createTestJPEGBytes()
+	var loginCount atomic.Int32
+	var imageCalls atomic.Int32
+	srv := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasSuffix(r.URL.Path, "/api/login") {
+				// Delay login longer than refresh interval so ticker fills
+				// fetchQueue while login() is running.
+				time.Sleep(15 * time.Millisecond)
+				n := loginCount.Add(1)
+				tok := "tok1"
+				if n > 1 {
+					tok = "tok2"
+				}
+				http.SetCookie(
+					w, &http.Cookie{Name: "frigate_token", Value: tok},
+				)
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			if r.Header.Get("Authorization") != "Bearer tok2" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			imageCalls.Add(1)
+			w.Header().Set("Content-Type", "image/jpeg")
+			_, _ = w.Write(jpegData)
+		}),
+	)
+	defer srv.Close()
+
+	config.SetMockConfig(config.Config{
+		Security: config.SecurityConfig{
+			Camera: []config.CameraConfig{
+				{
+					Name:     "Driveway",
+					Type:     "frigate",
+					URL:      srv.URL + "/api/driveway/latest.jpg",
+					Refresh:  "2ms",
+					Username: "user",
+					Password: "pass",
+				},
+			},
+		},
+	})
+
+	secView := New(win)
+	defer secView.Stop()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if imageCalls.Load() > 0 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if imageCalls.Load() == 0 {
+		t.Fatal("expected image fetch to succeed after token refresh")
 	}
 }

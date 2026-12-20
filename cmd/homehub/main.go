@@ -605,6 +605,9 @@ func main() {
 				fyne.Do(func() {
 					if dpms.IsDisplayOn() && selectedButton != btn {
 						btn.onTapped()
+						if btn != homeButton {
+							resetIdleTimer()
+						}
 					}
 				})
 			},
@@ -635,6 +638,7 @@ func main() {
 						if selectedButton != securityButton {
 							securityButton.onTapped()
 						}
+						resetIdleTimer()
 					} else if event.Type == "end" && homeButton != nil {
 						if selectedButton != homeButton {
 							homeButton.onTapped()

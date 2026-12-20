@@ -24,6 +24,7 @@ import (
 	"net/http"
 	"net/url"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -133,11 +134,6 @@ func New(win fyne.Window) *securityView {
 	var targets []camTarget
 
 	for _, cam := range s.cameras {
-		if cam.Type == "frigate" {
-			if err := cam.login(); err != nil {
-				log.Printf("Error logging into frigate camera %s: %v", cam.Name, err)
-			}
-		}
 		img, obj, stop := s.createCameraView(cam)
 		s.stops = append(s.stops, stop)
 		targets = append(targets, camTarget{camera: cam, img: img, stop: stop})
@@ -156,7 +152,8 @@ func (s *securityView) createCameraView(
 	camera *frigateCamera,
 ) (*canvas.Image, fyne.CanvasObject, chan struct{}) {
 	img := &canvas.Image{
-		FillMode: canvas.ImageFillContain,
+		FillMode:  canvas.ImageFillContain,
+		ScaleMode: canvas.ImageScaleFastest,
 	}
 	img.SetMinSize(fyne.NewSize(320, 240))
 
@@ -216,6 +213,16 @@ func (s *securityView) fetchImage(
 	}
 	backoff := 100 * time.Millisecond
 	const maxBackoff = 1 * time.Second
+	var uiPending atomic.Bool
+
+	if camera.Type == "frigate" {
+		if err := camera.login(); err != nil {
+			log.Printf(
+				"Error logging into frigate camera %s: %v",
+				camera.Name, err,
+			)
+		}
+	}
 
 	for {
 		select {
@@ -224,13 +231,21 @@ func (s *securityView) fetchImage(
 		case <-fetchQueue:
 		}
 
+		// Skip fetching and decoding if the UI thread has not painted the
+		// previous frame yet.
+		if uiPending.Load() {
+			continue
+		}
+
 		req, err := http.NewRequest("GET", camera.URL, nil)
 		if err != nil {
 			log.Printf(
 				"Error creating request for camera %s: %v",
 				camera.Name, err,
 			)
-			time.Sleep(backoff)
+			if !sleepOrStop(stop, backoff) {
+				return
+			}
 			backoff = min(backoff*2, maxBackoff)
 			continue
 		}
@@ -247,7 +262,9 @@ func (s *securityView) fetchImage(
 				"Error fetching image for camera %s: %v",
 				camera.Name, err,
 			)
-			time.Sleep(backoff)
+			if !sleepOrStop(stop, backoff) {
+				return
+			}
 			backoff = min(backoff*2, maxBackoff)
 			continue
 		}
@@ -261,13 +278,18 @@ func (s *securityView) fetchImage(
 					camera.Name, err,
 				)
 				resp.Body.Close()
-				time.Sleep(backoff)
+				if !sleepOrStop(stop, backoff) {
+					return
+				}
 				backoff = min(backoff*2, maxBackoff)
 				continue
 			}
-			// Retry the request
+			// Retry the request without blocking if a tick already queued one.
 			resp.Body.Close()
-			fetchQueue <- true
+			select {
+			case fetchQueue <- true:
+			default:
+			}
 			continue
 		}
 
@@ -277,7 +299,9 @@ func (s *securityView) fetchImage(
 				camera.Name, resp.StatusCode,
 			)
 			resp.Body.Close()
-			time.Sleep(backoff)
+			if !sleepOrStop(stop, backoff) {
+				return
+			}
 			backoff = min(backoff*2, maxBackoff)
 			continue
 		}
@@ -292,7 +316,9 @@ func (s *securityView) fetchImage(
 				"Error reading image for camera %s: %v",
 				camera.Name, err,
 			)
-			time.Sleep(backoff)
+			if !sleepOrStop(stop, backoff) {
+				return
+			}
 			backoff = min(backoff*2, maxBackoff)
 			continue
 		}
@@ -300,16 +326,39 @@ func (s *securityView) fetchImage(
 		newImg, err := jpeg.Decode(bytes.NewReader(data))
 		if err != nil {
 			log.Printf("Error decoding image for camera %s: %v", camera.Name, err)
-			time.Sleep(backoff)
+			if !sleepOrStop(stop, backoff) {
+				return
+			}
 			backoff = min(backoff*2, maxBackoff)
 			continue
 		}
 
+		if !uiPending.CompareAndSwap(false, true) {
+			continue
+		}
 		fyne.Do(func() {
+			defer uiPending.Store(false)
+			select {
+			case <-stop:
+				return
+			default:
+			}
 			img.Image = newImg
 			img.Resource = nil
 			img.Refresh()
 		})
+	}
+}
+
+// sleepOrStop waits for duration d or returns false early if stop is closed.
+func sleepOrStop(stop <-chan struct{}, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-stop:
+		return false
+	case <-timer.C:
+		return true
 	}
 }
 
