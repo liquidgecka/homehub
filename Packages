@@ -891,3 +891,22 @@ Description: A family coordination application for touchscreens.
   display photos, and view weather, all accessible via a customizable
   icon-based navigation menu.
 
+Package: homehub
+Version: 26.12.24-1-1
+Architecture: amd64
+Maintainer: Brady Catherman <ubuntu@gecka.us>
+Installed-Size: 36754
+Filename: ./homehub_26.12.24-1-1_amd64.deb
+Size: 13589242
+MD5sum: db18662b334692cab74aef89638f8d98
+SHA1: ad2c2bc9112f1bc59f4c1e2253b9fe4f452765d8
+SHA256: 92c973b077365e61a5ba3369ae844deb82e871368559b9975b86c6fc6df43d9c
+Section: net
+Priority: extra
+Homepage: https://github.com/liquidgecka/homehub
+Description: A family coordination application for touchscreens.
+  This desktop application for touchscreen-enabled Ubuntu machines allows a
+  family to coordinate activities, manage shopping lists, track finances,
+  display photos, and view weather, all accessible via a customizable
+  icon-based navigation menu.
+

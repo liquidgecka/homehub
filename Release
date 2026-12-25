@@ -5,20 +5,20 @@ Codename: stable
 Architectures: amd64 arm64 armhf
 Components: main
 Description: Static APT Repository for HomeHub
-Date: Sun, 20 Dec 2026 02:10:31 +0000
+Date: Fri, 25 Dec 2026 06:47:18 +0000
 MD5Sum:
- c99816ec0d0c1fd2b9f73555ffb41bd9            34780 Packages
- f70c3aab0bae60ca3b72442936726f9b             5506 Packages.gz
- 98cdb90fb15c73afc31d5c9dc5ed58f1              208 Release
+ 4162ed96f85efed501c7cb8fa39a4c83            35520 Packages
+ 80ac829b7606615b03a70a68ae6dae45             5615 Packages.gz
+ 1665d4f5bbba00d990874f70d43871cd              208 Release
 SHA1:
- 65050d48a3543dac37a758b92afc5257d9a578e6            34780 Packages
- ceeed33569a6213b38392fb7e2d5ad2ea4d0cccb             5506 Packages.gz
- 6067995a69cf5bf7aeb3a7be039fdbf76816feca              208 Release
+ 6b6f74fbdc9b331cdaa424cb3f8ba4831575b9d0            35520 Packages
+ 1a8dd2347e4ad521a772d9784357c63de529784c             5615 Packages.gz
+ f7db9287fbcb50499ecb4e44c97c07c7cad7358f              208 Release
 SHA256:
- fa1126d403161c300d1a07c71d2fc7c09b0eda917eab04f456e4c1ba7a4afda7            34780 Packages
- d02ecf65b72d5c025c78b6c31284bd8e71ce18cf275f34a1cd6f07aeecb21989             5506 Packages.gz
- bcf6353b071d427a16ef0be23b5928177843ed70df70e0d301b14766e2dc4950              208 Release
+ d4a008c3304852c31be3bb554c0ac3c705ddb661037bfada37d58da77c3569e0            35520 Packages
+ dfc819400325b7fbc6afa9578ef40acdaaadaa6efccf90f28cccfe3b7e55897f             5615 Packages.gz
+ 7171e7f06c1e8ea73c2352202d55c109e7601f2acdfcde254dd619d2e001aff3              208 Release
 SHA512:
- 1fad8f812ba6c5ba2d131e752ea3023176777779fac64237ae9b5ed6f5834b47782885db97674d7d6ce02da4d8e1d1f3df34ef87022e14f5b53a739ec9da6b6f            34780 Packages
- 0891dfba318d928f25168d7888f97229e3fc20a092a79b5fda38d77e9032b8f7c8c462b2fb5c350b683a4ac603dade262efd08853b0c6e3c794307442a22c1ca             5506 Packages.gz
- 1d8e141acabd02ed944a765c93f091c99539d2028397d6e12b6e31d2db830eb2008d19a388abbeacebf2872c7b38fe17138cea5d89f156918481a950a085447d              208 Release
+ b1a7d11a903658e919bc17dd1c00cc570421f592b80a840e19be498e7b8524e64b201b3113e39d714fecab9460bb94e02c730092edf880774ea47bf80f38c89c            35520 Packages
+ b8c199155c172ea2a9c97c4c9ac31fd656929b843fa1cd566ac36ef69e722a031d9c4c1419ac98f450fed84c9cdbadaa4ebf117f448a26c57d90ce6e0b3c3bbe             5615 Packages.gz
+ 3a69888c2002600e78eca3afbd9524076b988da67e87feb5bdab0920a90788f7c07955c5559316eef3498f106def2c6d4f14ca5a37509d982f76d59883dd7e5a              208 Release
