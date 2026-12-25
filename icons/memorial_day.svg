@@ -1,0 +1,8 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Patriotic shield / ribbon -->
+  <path d="M16 10H48V34C48 45 32 56 32 56C32 56 16 45 16 34V10Z" fill="#1E3A8A" stroke="#F8FAFC" stroke-width="2"/>
+  <path d="M18 30H46V35C46 43 32 53 32 53C32 53 18 43 18 35V30Z" fill="#DC2626"/>
+  <rect x="20" y="34" width="24" height="4" fill="#FFFFFF"/>
+  <!-- Center star -->
+  <polygon points="32,14 34.5,20 41,20 35.8,24 37.8,30 32,26 26.2,30 28.2,24 23,20 29.5,20" fill="#FFFFFF"/>
+</svg>

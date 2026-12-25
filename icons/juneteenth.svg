@@ -1,0 +1,9 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Juneteenth Pan-African / Liberation Starburst -->
+  <circle cx="32" cy="32" r="26" fill="#DC2626"/>
+  <path d="M6 32A26 26 0 0 0 58 32Z" fill="#16A34A"/>
+  <rect x="6" y="28" width="52" height="8" fill="#111827"/>
+  <!-- Bursting 5-point star -->
+  <polygon points="32,12 36.5,24.5 50,24.5 39,32.5 43,45 32,37 21,45 25,32.5 14,24.5 27.5,24.5" fill="#FFFFFF" stroke="#FBBF24" stroke-width="2"/>
+  <circle cx="32" cy="31" r="4" fill="#FBBF24"/>
+</svg>

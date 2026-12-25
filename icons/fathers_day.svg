@@ -1,0 +1,11 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Classic necktie -->
+  <polygon points="26,8 38,8 35,16 29,16" fill="#1D4ED8" stroke="#1E3A8A" stroke-width="1.5"/>
+  <polygon points="29,16 35,16 42,46 32,58 22,46" fill="#2563EB" stroke="#1E3A8A" stroke-width="1.5"/>
+  <!-- Diagonal stripes -->
+  <line x1="27" y1="26" x2="38" y2="21" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
+  <line x1="25" y1="36" x2="40" y2="29" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
+  <line x1="24" y1="45" x2="41" y2="38" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
+  <!-- Star accent -->
+  <polygon points="50,12 52,17 57,17 53,20 54.5,25 50,22 45.5,25 47,20 43,17 48,17" fill="#FBBF24"/>
+</svg>

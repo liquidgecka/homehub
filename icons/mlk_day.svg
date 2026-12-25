@@ -1,0 +1,10 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Golden sunrise / peace dove -->
+  <circle cx="32" cy="34" r="22" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
+  <!-- Dove silhouette -->
+  <path d="M18 36C22 24 32 18 44 20C40 24 39 28 42 32C46 31 50 32 52 34C48 36 44 37 40 37C35 44 26 46 16 44C20 41 20 38 18 36Z" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+  <!-- Olive branch -->
+  <path d="M44 36L52 40" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="49" cy="37" r="2" fill="#22C55E"/>
+  <circle cx="52" cy="40" r="2" fill="#22C55E"/>
+</svg>

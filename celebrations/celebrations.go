@@ -18,6 +18,7 @@ import (
 	"context"
 	"log"
 	"math/rand"
+	"strings"
 	"sync"
 	"time"
 
@@ -77,6 +78,10 @@ func ClearDisplayHandlers() {
 
 // TriggerCelebration immediately triggers the presentation of a celebration.
 func TriggerCelebration(c database.Celebration) {
+	if strings.ToLower(strings.TrimSpace(c.Type)) == "april_fools" {
+		SetAprilFoolsOverrideUntil(time.Now().Add(DisplayDuration))
+	}
+
 	displayHandlerMu.Lock()
 	handlers := make([]func(c database.Celebration), len(displayHandlers))
 	copy(handlers, displayHandlers)
@@ -103,7 +108,8 @@ func ShouldCelebrate(c database.Celebration, now time.Time) bool {
 	return true
 }
 
-// GetActiveCelebrations returns all celebrations that match the given date.
+// GetActiveCelebrations returns all celebrations that match the given date,
+// including built-in holidays.
 func GetActiveCelebrations(now time.Time) ([]database.Celebration, error) {
 	all, err := database.GetCelebrationsDB()
 	if err != nil {
@@ -111,9 +117,17 @@ func GetActiveCelebrations(now time.Time) ([]database.Celebration, error) {
 	}
 
 	var active []database.Celebration
+	seenTypes := make(map[string]bool)
 	for _, c := range all {
 		if ShouldCelebrate(c, now) {
 			active = append(active, c)
+			seenTypes[strings.ToLower(strings.TrimSpace(c.Type))] = true
+		}
+	}
+
+	for _, h := range GetBuiltInHolidaysForDate(now) {
+		if !seenTypes[h.Type] {
+			active = append(active, h)
 		}
 	}
 	return active, nil

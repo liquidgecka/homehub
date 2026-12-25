@@ -1,0 +1,14 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Pumpkin stem -->
+  <path d="M30 16C30 10 34 7 37 7C39 7 40 9 38 11C36 13 35 15 35 17" fill="#15803D" stroke="#14532D" stroke-width="1.5"/>
+  <!-- Pumpkin body -->
+  <ellipse cx="32" cy="36" rx="22" ry="18" fill="#F97316" stroke="#C2410C" stroke-width="2"/>
+  <ellipse cx="32" cy="36" rx="13" ry="18" fill="#FB923C" stroke="#EA580C" stroke-width="1.5"/>
+  <!-- Jack-o'-lantern eyes -->
+  <polygon points="21,31 27,26 29,33" fill="#FEF08A"/>
+  <polygon points="43,31 37,26 35,33" fill="#FEF08A"/>
+  <!-- Nose -->
+  <polygon points="32,34 29.5,38 34.5,38" fill="#FEF08A"/>
+  <!-- Grin -->
+  <path d="M21 42C24 47 40 47 43 42L40 44L36 42L32 45L28 42L24 44Z" fill="#FEF08A"/>
+</svg>

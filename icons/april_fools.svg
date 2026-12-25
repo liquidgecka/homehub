@@ -1,0 +1,21 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Jester hat tips -->
+  <path d="M22 24C14 10 6 14 8 22C12 19 16 21 20 26Z" fill="#A855F7" stroke="#6B21A8" stroke-width="1.5"/>
+  <path d="M42 24C50 10 58 14 56 22C52 19 48 21 44 26Z" fill="#10B981" stroke="#047857" stroke-width="1.5"/>
+  <path d="M32 20C32 8 38 6 42 12C38 12 36 16 34 22Z" fill="#EF4444" stroke="#991B1B" stroke-width="1.5"/>
+  <!-- Jester bells -->
+  <circle cx="8" cy="22" r="3.5" fill="#FBBF24"/>
+  <circle cx="56" cy="22" r="3.5" fill="#FBBF24"/>
+  <circle cx="42" cy="12" r="3.5" fill="#FBBF24"/>
+  <!-- Laughing critter face -->
+  <circle cx="32" cy="38" r="17" fill="#FDE047" stroke="#D97706" stroke-width="2"/>
+  <!-- Happy squinting laughing eyes -->
+  <path d="M21 33C23 30 26 30 28 33" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M36 33C38 30 41 30 43 33" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Rosy cheeks -->
+  <circle cx="20" cy="39" r="2.8" fill="#FB7185"/>
+  <circle cx="44" cy="39" r="2.8" fill="#FB7185"/>
+  <!-- Big laughing mouth -->
+  <path d="M22 41C24 50 40 50 42 41Z" fill="#DC2626" stroke="#1E293B" stroke-width="1.5"/>
+  <path d="M27 46C29 44 35 44 37 46" fill="#FB7185"/>
+</svg>

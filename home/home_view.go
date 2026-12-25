@@ -20,6 +20,7 @@ import (
 	"image"
 	"image/color"
 	"log"
+	"math/rand"
 	"sync"
 	"time"
 
@@ -252,6 +253,11 @@ func StartSlideshowAndPhotoListener(
 					lastDecodedImg = decodedImg
 				}
 
+				displayImg := decodedImg
+				if shouldFlipImageForAprilFools(time.Now(), rand.Float64) {
+					displayImg = rotateImage180(decodedImg)
+				}
+
 				anniversaryText := getAnniversaryText(task.ImagePath)
 				doUI(func() {
 					stateMu.Lock()
@@ -264,7 +270,7 @@ func StartSlideshowAndPhotoListener(
 
 					label.Hide()
 					img.Resource = nil
-					img.Image = decodedImg
+					img.Image = displayImg
 					img.Show()
 					heartButton.Show()
 					hideButton.Show()
@@ -515,4 +521,32 @@ func updateAnniversaryBanner(text string) {
 		anniversaryBannerContainer.Show()
 		anniversaryBannerContainer.Refresh()
 	}
+}
+
+func shouldFlipImageForAprilFools(
+	now time.Time, rngFloat func() float64,
+) bool {
+	if !celebrations.IsAprilFoolsActive(now) {
+		return false
+	}
+	if rngFloat == nil {
+		return false
+	}
+	return rngFloat() < 0.5
+}
+
+func rotateImage180(src image.Image) image.Image {
+	if src == nil {
+		return nil
+	}
+	bounds := src.Bounds()
+	w := bounds.Dx()
+	h := bounds.Dy()
+	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			dst.Set(w-1-x, h-1-y, src.At(bounds.Min.X+x, bounds.Min.Y+y))
+		}
+	}
+	return dst
 }

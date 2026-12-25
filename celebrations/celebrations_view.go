@@ -62,7 +62,11 @@ func loadIconResource(iconFileName string) fyne.Resource {
 // GetIconForType returns the matching festive icon resource for a celebration
 // type.
 func GetIconForType(cType string) fyne.Resource {
-	switch strings.ToLower(strings.TrimSpace(cType)) {
+	key := strings.ToLower(strings.TrimSpace(cType))
+	if h, ok := GetHolidayByType(key); ok {
+		return loadIconResource(h.IconFile)
+	}
+	switch key {
 	case "birthday":
 		return loadIconResource("balloons.svg")
 	case "anniversary":
@@ -80,7 +84,11 @@ func GetIconForType(cType string) fyne.Resource {
 
 // GetBannerText returns an appropriate festive banner headline.
 func GetBannerText(c database.Celebration) string {
-	switch strings.ToLower(strings.TrimSpace(c.Type)) {
+	key := strings.ToLower(strings.TrimSpace(c.Type))
+	if h, ok := GetHolidayByType(key); ok {
+		return h.BannerText
+	}
+	switch key {
 	case "birthday":
 		return "🎈 HAPPY BIRTHDAY! 🎈"
 	case "anniversary":
@@ -504,12 +512,21 @@ func startCelebrationAnimation(
 	canvasContainer *fyne.Container,
 	root fyne.CanvasObject,
 ) {
-	switch strings.ToLower(strings.TrimSpace(cType)) {
+	key := strings.ToLower(strings.TrimSpace(cType))
+	switch key {
 	case "birthday":
 		startBalloonsAnimation(ctx, canvasContainer, root)
 	case "anniversary":
 		startWeddingRingsAnimation(ctx, canvasContainer, root)
+	case "fourth_of_july", "new_years":
+		startFireworksAnimation(ctx, key, canvasContainer, root)
+	case "april_fools":
+		startAprilFoolsAnimation(ctx, canvasContainer, root)
 	default:
+		if themeCfg, ok := holidayThemes[key]; ok {
+			startHolidayThemeAnimation(ctx, themeCfg, canvasContainer, root)
+			return
+		}
 		startPartyAndConfettiAnimation(ctx, cType, canvasContainer, root)
 	}
 }
@@ -607,6 +624,7 @@ func CreatePhotoOverlayView() fyne.CanvasObject {
 		}
 		timerMu.Unlock()
 
+		SetAprilFoolsOverrideUntil(time.Time{})
 		stopAnimation()
 
 		fyne.Do(func() {

@@ -1998,6 +1998,68 @@ func TestFormatCelebrationDateAndType(t *testing.T) {
 	if !strings.Contains(t5, "School") {
 		t.Errorf("formatCelebrationType(school) = %s", t5)
 	}
+
+	t6 := formatCelebrationType("christmas_eve")
+	if !strings.Contains(t6, "Christmas Eve") {
+		t.Errorf("formatCelebrationType(christmas_eve) = %s", t6)
+	}
+
+	t7 := formatCelebrationType("april_fools")
+	if !strings.Contains(t7, "April Fools") {
+		t.Errorf("formatCelebrationType(april_fools) = %s", t7)
+	}
+}
+
+func TestHandleToggleAndTriggerHolidayWeb(t *testing.T) {
+	origGet := database.GetStorageValue
+	origSet := database.SetStorageValue
+	defer func() {
+		database.GetStorageValue = origGet
+		database.SetStorageValue = origSet
+	}()
+
+	store := map[string]string{}
+	database.GetStorageValue = func(key string) (string, error) {
+		v, ok := store[key]
+		if !ok {
+			return "", fmt.Errorf("not found")
+		}
+		return v, nil
+	}
+	database.SetStorageValue = func(key, value string) error {
+		store[key] = value
+		return nil
+	}
+
+	req, err := http.NewRequest("POST", "/celebrations/holidays/toggle/halloween", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rr := httptest.NewRecorder()
+	http.HandlerFunc(handleToggleHolidayWeb).ServeHTTP(rr, req)
+	if rr.Code != http.StatusFound {
+		t.Fatalf("expected 302 redirect, got %d", rr.Code)
+	}
+	if store["holiday_enabled_halloween"] != "false" {
+		t.Errorf("expected halloween disabled, got %q", store["holiday_enabled_halloween"])
+	}
+
+	reqTrig, err := http.NewRequest("POST", "/celebrations/holidays/trigger/halloween", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rrTrig := httptest.NewRecorder()
+	http.HandlerFunc(handleTriggerHolidayWeb).ServeHTTP(rrTrig, reqTrig)
+	if rrTrig.Code != http.StatusFound {
+		t.Fatalf("expected 302 redirect on trigger, got %d", rrTrig.Code)
+	}
+
+	req404, _ := http.NewRequest("POST", "/celebrations/holidays/toggle/unknown", nil)
+	rr404 := httptest.NewRecorder()
+	http.HandlerFunc(handleToggleHolidayWeb).ServeHTTP(rr404, req404)
+	if rr404.Code != http.StatusNotFound {
+		t.Errorf("expected 404 for unknown holiday, got %d", rr404.Code)
+	}
 }
 
 func TestHandleEditLedgerAccount(t *testing.T) {

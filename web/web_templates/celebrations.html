@@ -356,6 +356,62 @@
         .form-field input:focus, .form-field select:focus {
             border-color: var(--primary);
         }
+        /* Built-in Holiday Toggles */
+        .holidays-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 28px;
+            margin-top: 28px;
+        }
+        .holidays-card h2 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .holidays-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 18px;
+        }
+        .holidays-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 12px;
+        }
+        .holiday-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: #f8fafc;
+        }
+        .holiday-item.disabled {
+            opacity: 0.65;
+            background: #f1f5f9;
+        }
+        .holiday-item.is-today {
+            border-color: #fde047;
+            background: #fefce8;
+        }
+        .holiday-name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #0f172a;
+        }
+        .holiday-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
         .btn-add-celebration {
             background-color: var(--primary);
             color: #ffffff;
@@ -491,7 +547,26 @@
                             <option value="graduation">🎓 Graduation</option>
                             <option value="school">🎒 First Day of School</option>
                             <option value="party">🎉 Party / Milestone</option>
-                            <option value="holiday">🌟 Holiday</option>
+                            <option value="holiday">🌟 Holiday (Generic)</option>
+                            <optgroup label="Specific Holidays">
+                                <option value="new_years">🎆 New Year's Day</option>
+                                <option value="mlk_day">🕊️ MLK Jr. Day</option>
+                                <option value="valentines_day">💘 Valentine's Day</option>
+                                <option value="st_patricks_day">☘️ St. Patrick's Day</option>
+                                <option value="april_fools">🤡 April Fools' Day</option>
+                                <option value="cinco_de_mayo">🪅 Cinco de Mayo</option>
+                                <option value="mothers_day">💐 Mother's Day</option>
+                                <option value="memorial_day">🇺🇸 Memorial Day</option>
+                                <option value="juneteenth">🌟 Juneteenth</option>
+                                <option value="fathers_day">👔 Father's Day</option>
+                                <option value="fourth_of_july">🎇 4th of July</option>
+                                <option value="labor_day">🛠️ Labor Day</option>
+                                <option value="halloween">🎃 Halloween</option>
+                                <option value="veterans_day">🎖️ Veterans Day</option>
+                                <option value="thanksgiving">🍂 Thanksgiving</option>
+                                <option value="christmas_eve">🎄 Christmas Eve</option>
+                                <option value="christmas">🎁 Christmas</option>
+                            </optgroup>
                             <option value="custom">✨ Custom</option>
                         </select>
                     </div>
@@ -534,6 +609,41 @@
 
                 <button type="submit" class="btn-add-celebration">➕ Add Celebration</button>
             </form>
+        </div>
+
+        <div class="holidays-card">
+            <h2><span>🗓️</span> Built-In Holiday Overlays</h2>
+            <p class="holidays-subtitle">
+                Enable or disable automatic holiday animations on the slideshow for each built-in holiday.
+            </p>
+            <div class="holidays-grid">
+                {{range .Holidays}}
+                <div class="holiday-item {{if not .Enabled}}disabled{{else if .IsToday}}is-today{{end}}">
+                    <div>
+                        <div class="holiday-name">{{.DisplayLabel}}</div>
+                        {{if not .Enabled}}
+                        <span class="status-pill disabled">⏸️ Disabled</span>
+                        {{else if .IsToday}}
+                        <span class="status-pill today">🌟 Today</span>
+                        {{else}}
+                        <span class="status-pill active">✓ Enabled</span>
+                        {{end}}
+                    </div>
+                    <div class="holiday-actions">
+                        <form action="/celebrations/holidays/trigger/{{.Type}}" method="post" style="display:inline;">
+                            <button type="submit" class="btn-action btn-preview" title="Preview holiday overlay on touchscreen">
+                                ▶️ Test
+                            </button>
+                        </form>
+                        <form action="/celebrations/holidays/toggle/{{.Type}}" method="post" style="display:inline;">
+                            <button type="submit" class="btn-action" title="Enable or disable this holiday overlay">
+                                {{if .Enabled}}⏸️ Disable{{else}}▶️ Enable{{end}}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {{end}}
+            </div>
         </div>
     </div>
 

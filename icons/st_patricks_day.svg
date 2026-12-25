@@ -1,0 +1,13 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Stem -->
+  <path d="M32 34C32 44 35 52 40 58" stroke="#15803D" stroke-width="4" stroke-linecap="round"/>
+  <!-- Four-leaf clover -->
+  <circle cx="23" cy="21" r="10" fill="#22C55E" stroke="#15803D" stroke-width="1.5"/>
+  <circle cx="41" cy="21" r="10" fill="#22C55E" stroke="#15803D" stroke-width="1.5"/>
+  <circle cx="23" cy="37" r="10" fill="#16A34A" stroke="#15803D" stroke-width="1.5"/>
+  <circle cx="41" cy="37" r="10" fill="#16A34A" stroke="#15803D" stroke-width="1.5"/>
+  <circle cx="32" cy="29" r="6" fill="#22C55E"/>
+  <!-- Gold coin accent -->
+  <circle cx="51" cy="50" r="7" fill="#FBBF24" stroke="#D97706" stroke-width="1.5"/>
+  <circle cx="51" cy="50" r="3.5" fill="#FDE047"/>
+</svg>

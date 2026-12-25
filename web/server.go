@@ -139,9 +139,19 @@ type CelebrationDisplayItem struct {
 	IsToday       bool
 }
 
+// HolidayConfigItem represents a built-in holiday overlay setting.
+type HolidayConfigItem struct {
+	Type         string
+	Title        string
+	DisplayLabel string
+	Enabled      bool
+	IsToday      bool
+}
+
 // CelebrationsTemplateData holds data for the celebrations management page.
 type CelebrationsTemplateData struct {
 	Celebrations  []CelebrationDisplayItem
+	Holidays      []HolidayConfigItem
 	TotalCount    int
 	StatusMessage string
 	StatusType    string
@@ -193,6 +203,8 @@ func Start(cfg *config.AppConfig) {
 	http.HandleFunc("/celebrations/toggle/", handleToggleCelebrationWeb)
 	http.HandleFunc("/celebrations/delete/", handleDeleteCelebrationWeb)
 	http.HandleFunc("/celebrations/trigger/", handleTriggerCelebrationWeb)
+	http.HandleFunc("/celebrations/holidays/toggle/", handleToggleHolidayWeb)
+	http.HandleFunc("/celebrations/holidays/trigger/", handleTriggerHolidayWeb)
 
 	// Database Backup Handlers
 	http.HandleFunc("/backups", handleBackups)
@@ -1954,7 +1966,11 @@ func formatCelebrationDate(month, day, year int) string {
 }
 
 func formatCelebrationType(cType string) string {
-	switch strings.ToLower(strings.TrimSpace(cType)) {
+	key := strings.ToLower(strings.TrimSpace(cType))
+	if h, ok := celebrations.GetHolidayByType(key); ok {
+		return h.DisplayLabel
+	}
+	switch key {
 	case "birthday":
 		return "🎈 Birthday"
 	case "anniversary":
@@ -2006,8 +2022,20 @@ func handleCelebrations(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	var holidayItems []HolidayConfigItem
+	for _, h := range celebrations.AllHolidays() {
+		holidayItems = append(holidayItems, HolidayConfigItem{
+			Type:         h.Type,
+			Title:        h.Title,
+			DisplayLabel: h.DisplayLabel,
+			Enabled:      celebrations.IsHolidayEnabled(h.Type),
+			IsToday:      h.Matcher != nil && h.Matcher(now),
+		})
+	}
+
 	data := CelebrationsTemplateData{
 		Celebrations:  displayItems,
+		Holidays:      holidayItems,
 		TotalCount:    len(displayItems),
 		StatusMessage: r.URL.Query().Get("msg"),
 		StatusType:    r.URL.Query().Get("type"),
@@ -2230,6 +2258,58 @@ func handleTriggerCelebrationWeb(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(
 		w, r,
 		"/celebrations?msg=Celebration+preview+triggered+on+touchscreen!&type=success",
+		http.StatusFound,
+	)
+}
+
+func handleToggleHolidayWeb(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
+		return
+	}
+	hType := strings.TrimPrefix(r.URL.Path, "/celebrations/holidays/toggle/")
+	h, ok := celebrations.GetHolidayByType(hType)
+	if !ok {
+		http.Error(w, "Holiday not found", http.StatusNotFound)
+		return
+	}
+
+	newState := !celebrations.IsHolidayEnabled(h.Type)
+	if err := celebrations.SetHolidayEnabled(h.Type, newState); err != nil {
+		log.Printf("Error toggling holiday %s: %v", h.Type, err)
+		http.Error(
+			w, "Failed to update holiday setting",
+			http.StatusInternalServerError,
+		)
+		return
+	}
+
+	http.Redirect(w, r, "/celebrations", http.StatusFound)
+}
+
+func handleTriggerHolidayWeb(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
+		return
+	}
+	hType := strings.TrimPrefix(r.URL.Path, "/celebrations/holidays/trigger/")
+	h, ok := celebrations.GetHolidayByType(hType)
+	if !ok {
+		http.Error(w, "Holiday not found", http.StatusNotFound)
+		return
+	}
+
+	celebrations.TriggerCelebration(database.Celebration{
+		Title:   h.Title,
+		Type:    h.Type,
+		Message: h.Message,
+		Enabled: true,
+	})
+	log.Printf("Manually triggered holiday preview for %s", h.Title)
+
+	http.Redirect(
+		w, r,
+		"/celebrations?msg=Holiday+overlay+preview+triggered+on+touchscreen!&type=success",
 		http.StatusFound,
 	)
 }

@@ -250,7 +250,26 @@
                         <option value="graduation" {{if eq .Type "graduation"}}selected{{end}}>🎓 Graduation</option>
                         <option value="school" {{if or (eq .Type "school") (eq .Type "first_day_of_school")}}selected{{end}}>🎒 First Day of School</option>
                         <option value="party" {{if eq .Type "party"}}selected{{end}}>🎉 Party / Milestone</option>
-                        <option value="holiday" {{if eq .Type "holiday"}}selected{{end}}>🌟 Holiday</option>
+                        <option value="holiday" {{if eq .Type "holiday"}}selected{{end}}>🌟 Holiday (Generic)</option>
+                        <optgroup label="Specific Holidays">
+                            <option value="new_years" {{if eq .Type "new_years"}}selected{{end}}>🎆 New Year's Day</option>
+                            <option value="mlk_day" {{if eq .Type "mlk_day"}}selected{{end}}>🕊️ MLK Jr. Day</option>
+                            <option value="valentines_day" {{if eq .Type "valentines_day"}}selected{{end}}>💘 Valentine's Day</option>
+                            <option value="st_patricks_day" {{if eq .Type "st_patricks_day"}}selected{{end}}>☘️ St. Patrick's Day</option>
+                            <option value="april_fools" {{if eq .Type "april_fools"}}selected{{end}}>🤡 April Fools' Day</option>
+                            <option value="cinco_de_mayo" {{if eq .Type "cinco_de_mayo"}}selected{{end}}>🪅 Cinco de Mayo</option>
+                            <option value="mothers_day" {{if eq .Type "mothers_day"}}selected{{end}}>💐 Mother's Day</option>
+                            <option value="memorial_day" {{if eq .Type "memorial_day"}}selected{{end}}>🇺🇸 Memorial Day</option>
+                            <option value="juneteenth" {{if eq .Type "juneteenth"}}selected{{end}}>🌟 Juneteenth</option>
+                            <option value="fathers_day" {{if eq .Type "fathers_day"}}selected{{end}}>👔 Father's Day</option>
+                            <option value="fourth_of_july" {{if eq .Type "fourth_of_july"}}selected{{end}}>🎇 4th of July</option>
+                            <option value="labor_day" {{if eq .Type "labor_day"}}selected{{end}}>🛠️ Labor Day</option>
+                            <option value="halloween" {{if eq .Type "halloween"}}selected{{end}}>🎃 Halloween</option>
+                            <option value="veterans_day" {{if eq .Type "veterans_day"}}selected{{end}}>🎖️ Veterans Day</option>
+                            <option value="thanksgiving" {{if eq .Type "thanksgiving"}}selected{{end}}>🍂 Thanksgiving</option>
+                            <option value="christmas_eve" {{if eq .Type "christmas_eve"}}selected{{end}}>🎄 Christmas Eve</option>
+                            <option value="christmas" {{if eq .Type "christmas"}}selected{{end}}>🎁 Christmas</option>
+                        </optgroup>
                         <option value="custom" {{if eq .Type "custom"}}selected{{end}}>✨ Custom</option>
                     </select>
                 </div>
