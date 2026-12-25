@@ -432,12 +432,23 @@ URIs: https://homehub-apt.catherman.org/
 Suites: /
 Signed-By: /etc/apt/keyrings/homehub.gpg
 EOF</code></pre>
+
+            <div class="section-title">3. Restrict Repository to HomeHub Package</div>
+            <pre><code>cat &lt;&lt;EOF | sudo tee /etc/apt/preferences.d/homehub
+Package: *
+Pin: origin homehub-apt.catherman.org
+Pin-Priority: -1
+
+Package: homehub
+Pin: origin homehub-apt.catherman.org
+Pin-Priority: 500
+EOF</code></pre>
             
-            <div class="section-title">3. Install HomeHub</div>
+            <div class="section-title">4. Install HomeHub</div>
             <pre><code>sudo apt-get update
 sudo apt-get install homehub</code></pre>
 
-            <div class="section-title">4. Available Versions</div>
+            <div class="section-title">5. Available Versions</div>
             <div class="version-list">
 ${VERSIONS_HTML}
             </div>
